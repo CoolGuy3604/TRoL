@@ -897,12 +897,48 @@
         .card-rank-medal {
             position: absolute !important;
             top: 6px !important;
-            left: 5px !important;
+            left: 2px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
             z-index: 100 !important;
             pointer-events: none !important;
             user-select: none !important;
+        }
+
+        /* НОВОЕ: Обёртка слова ранга и искорки вокруг него в модалке */
+        .rank-word-wrap {
+            position: relative;
+            display: inline-block;
+        }
+
+        .rank-sparkle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background-color: var(--rank-color);
+            box-shadow: 0 0 6px 1px var(--rank-color);
+            pointer-events: none;
+            opacity: 0;
+            animation: rankSparkleFloat 3.6s ease-in-out infinite;
+        }
+
+        .rank-sparkle.s1 { top: -5px; left: 8%; animation-delay: 0s; animation-duration: 3.4s; }
+        .rank-sparkle.s2 { top: -6px; right: 12%; animation-delay: -1.1s; animation-duration: 3.8s; }
+        .rank-sparkle.s3 { bottom: -4px; left: 22%; animation-delay: -2.2s; animation-duration: 3.5s; }
+        .rank-sparkle.s4 { bottom: -5px; right: 18%; animation-delay: -0.6s; animation-duration: 4.0s; }
+        .rank-sparkle.s5 { top: 35%; left: -8px; animation-delay: -1.8s; animation-duration: 3.6s; }
+        .rank-sparkle.s6 { top: 40%; right: -8px; animation-delay: -2.7s; animation-duration: 3.9s; }
+
+        @keyframes rankSparkleFloat {
+            0%, 100% {
+                opacity: 0;
+                transform: scale(0.3) translateY(2px);
+            }
+            50% {
+                opacity: 0.95;
+                transform: scale(1.15) translateY(-4px);
+            }
         }
 
         /* Базовый контейнер карточки */
@@ -2017,13 +2053,13 @@
                     infoDup.style.display = "none";
                 }
 
-                // НОВОЕ: отображение ранга предмета
+                // НОВОЕ: отображение ранга предмета с искорками вокруг слова ранга
                 const rankInfo = getItemRank(item, invRecord.duplicatesCount || 0);
                 if (rankInfo.key === "none") {
                     infoRank.style.display = "none";
                 } else {
                     infoRank.style.display = "block";
-                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>`;
+                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong><span class="rank-sparkle s1"></span><span class="rank-sparkle s2"></span><span class="rank-sparkle s3"></span><span class="rank-sparkle s4"></span><span class="rank-sparkle s5"></span><span class="rank-sparkle s6"></span></span>`;
                 }
             }
             
