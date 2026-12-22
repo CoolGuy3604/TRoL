@@ -968,6 +968,32 @@
         .rank-sparkle.s23 { --s-size: 5px;   top: 52%;     right: -6px; animation-delay: -22s; } /* Зона 5 */
         .rank-sparkle.s24 { --s-size: 4.5px; bottom: -6px; left: 42%;  animation-delay: -23s; }  /* Зона 6 */
 
+        /* НОВОЕ: Переливающийся блеск букв ранга (для «Бронза» и «Золото»), без вращения и без наклона */
+        .rank-shimmer-text {
+            display: inline-block;
+            transform-origin: center;
+            animation: rankWordShimmer 5s ease-in-out infinite;
+        }
+
+        @keyframes rankWordShimmer {
+            0%, 20% {
+                transform: scale(1);
+                filter: drop-shadow(0 0 0 transparent);
+            }
+            30% {
+                transform: scale(1.03);
+                filter: drop-shadow(0 0 15px var(--rank-color)) drop-shadow(0 0 25px var(--rank-color));
+            }
+            45% {
+                transform: scale(1);
+                filter: drop-shadow(0 0 0 transparent);
+            }
+            100% {
+                transform: scale(1);
+                filter: drop-shadow(0 0 0 transparent);
+            }
+        }
+
         /* Базовый контейнер карточки */
         .slot-item, .item-card {
             position: relative !important;
@@ -2077,23 +2103,36 @@
                 const rankInfo = getItemRank(item, invRecord.duplicatesCount || 0);
 
                 if (invRecord.duplicatesCount && invRecord.duplicatesCount > 0) {
-                    const dupColor = rankInfo.key !== 'none' ? rankInfo.color : '#ffffff';
+                    const dupColor = rankInfo.key !== 'none' ? rankInfo.color : '#00ff66';
                     infoDup.innerHTML = `♻️ Количество повторов: <strong style="color: ${dupColor} !important;">${invRecord.duplicatesCount}</strong>`;
                     infoDup.style.display = "block";
                 } else {
                     infoDup.style.display = "none";
                 }
 
-                // НОВОЕ: отображение ранга предмета с 24 звёздочками вокруг слова ранга
+                // НОВОЕ: отображение ранга предмета в зависимости от rankInfo.key
                 if (rankInfo.key === "none") {
                     infoRank.style.display = "none";
                 } else {
                     infoRank.style.display = "block";
-                    let sparklesHtml = '';
-                    for (let i = 1; i <= 24; i++) {
-                        sparklesHtml += `<span class="rank-sparkle s${i}"></span>`;
+                    if (rankInfo.key === "bronze") {
+                        // Бронза: без звёздочек, только переливающийся блеск букв
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-bronze" style="--rank-color: ${rankInfo.color};"><strong class="rank-shimmer-text" style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong></span>`;
+                    } else if (rankInfo.key === "silver") {
+                        // Серебро: только 24 звёздочки, без блеска
+                        let sparklesHtml = '';
+                        for (let i = 1; i <= 24; i++) {
+                            sparklesHtml += `<span class="rank-sparkle s${i}"></span>`;
+                        }
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
+                    } else if (rankInfo.key === "gold") {
+                        // Золото: одновременно 24 звёздочки и блеск букв
+                        let sparklesHtml = '';
+                        for (let i = 1; i <= 24; i++) {
+                            sparklesHtml += `<span class="rank-sparkle s${i}"></span>`;
+                        }
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-gold" style="--rank-color: ${rankInfo.color};"><strong class="rank-shimmer-text" style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                     }
-                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-${rankInfo.key}" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                 }
             }
             
