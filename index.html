@@ -897,7 +897,7 @@
         .card-rank-medal {
             position: absolute !important;
             top: 6px !important;
-            left: 2px !important;
+            left: 3px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
             z-index: 100 !important;
@@ -926,22 +926,39 @@
             filter: drop-shadow(0 0 3px var(--rank-color));
             pointer-events: none;
             opacity: 0;
-            animation: rankSparkleFloat 8s ease-in-out infinite;
+            animation: rankSparkleFloat 5s ease-in-out infinite;
         }
 
-        .rank-sparkle.s1 { --s-size: 4.5px; top: -3px; left: 14%; animation-delay: 0s; animation-duration: 7.4s; }
-        .rank-sparkle.s2 { --s-size: 6.5px; top: -5px; right: 10%; animation-delay: -2.6s; animation-duration: 8.2s; }
-        .rank-sparkle.s3 { --s-size: 5px; bottom: -3px; left: 26%; animation-delay: -5.1s; animation-duration: 7.8s; }
-        .rank-sparkle.s4 { --s-size: 7px; bottom: -4px; right: 15%; animation-delay: -1.4s; animation-duration: 8.6s; }
-        .rank-sparkle.s5 { --s-size: 5px; top: 22%; left: 46%; animation-delay: -3.9s; animation-duration: 7.6s; }
-        .rank-sparkle.s6 { --s-size: 5.5px; top: 38%; right: -6px; animation-delay: -6.3s; animation-duration: 8.4s; }
+        /* Базовые позиции (идеальный вариант для «Золото» — координаты не тронуты!) */
+        .rank-sparkle.s1 { --s-size: 4.5px; top: -3px; left: 14%; animation-delay: 0s; animation-duration: 4.6s; }
+        .rank-sparkle.s2 { --s-size: 6.5px; top: -5px; right: 10%; animation-delay: -1.7s; animation-duration: 5.1s; }
+        .rank-sparkle.s3 { --s-size: 5px; bottom: -3px; left: 26%; animation-delay: -3.2s; animation-duration: 4.8s; }
+        .rank-sparkle.s4 { --s-size: 7px; bottom: -4px; right: 15%; animation-delay: -0.9s; animation-duration: 5.4s; }
+        .rank-sparkle.s5 { --s-size: 5px; top: 22%; left: 46%; animation-delay: -2.4s; animation-duration: 4.7s; }
+        .rank-sparkle.s6 { --s-size: 5.5px; top: 38%; right: -6px; animation-delay: -3.9s; animation-duration: 5.2s; }
+
+        /* Корректировка позиций звёздочек для слова «Серебро» (в тех же границах, но по краям, чтобы не тонули в буквах) */
+        .rank-word-wrap.rank-silver .rank-sparkle.s1 { top: -5px; left: 12%; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s2 { top: -6px; right: 8%; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s3 { bottom: -5px; left: 20%; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s4 { bottom: -6px; right: 16%; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s5 { top: -4px; left: 48%; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s6 { top: 36%; right: -7px; }
+
+        /* Корректировка позиций звёздочек для слова «Бронза» (в тех же границах, аккуратно вокруг слова) */
+        .rank-word-wrap.rank-bronze .rank-sparkle.s1 { top: -5px; left: 15%; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s2 { top: -6px; right: 12%; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s3 { bottom: -5px; left: 22%; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s4 { bottom: -5px; right: 14%; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s5 { bottom: -4px; left: 50%; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s6 { top: 35%; right: -6px; }
 
         @keyframes rankSparkleFloat {
-            0%, 100% {
+            0%, 15%, 100% {
                 opacity: 0;
             }
-            50% {
-                opacity: 0.95;
+            50%, 60% {
+                opacity: 1;
             }
         }
 
@@ -2057,13 +2074,13 @@
                     infoDup.style.display = "none";
                 }
 
-                // НОВОЕ: отображение ранга предмета с 4-лучевыми звёздочками вокруг слова ранга
+                // НОВОЕ: отображение ранга предмета с 4-лучевыми звёздочками вокруг слова ранга (класс rank-${key} для индивидуального позиционирования)
                 const rankInfo = getItemRank(item, invRecord.duplicatesCount || 0);
                 if (rankInfo.key === "none") {
                     infoRank.style.display = "none";
                 } else {
                     infoRank.style.display = "block";
-                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong><span class="rank-sparkle s1"></span><span class="rank-sparkle s2"></span><span class="rank-sparkle s3"></span><span class="rank-sparkle s4"></span><span class="rank-sparkle s5"></span><span class="rank-sparkle s6"></span></span>`;
+                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-${rankInfo.key}" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong><span class="rank-sparkle s1"></span><span class="rank-sparkle s2"></span><span class="rank-sparkle s3"></span><span class="rank-sparkle s4"></span><span class="rank-sparkle s5"></span><span class="rank-sparkle s6"></span></span>`;
                 }
             }
             
