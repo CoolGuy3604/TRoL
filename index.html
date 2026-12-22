@@ -896,8 +896,8 @@
         /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
         .card-rank-medal {
             position: absolute !important;
-            top: 7px !important;
-            left: 8px !important;
+            top: 6px !important;
+            left: 5px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
             z-index: 100 !important;
@@ -1195,7 +1195,7 @@
             const count = Number(duplicatesCount) || 0;
 
             if (count >= thresholds.gold) {
-                return { key: 'gold', name: 'Золото', emoji: '🥇', color: '#ffd700' };
+                return { key: 'gold', name: 'Золото', emoji: '🥇', color: '#ffc800' };
             }
             if (count >= thresholds.silver) {
                 return { key: 'silver', name: 'Серебро', emoji: '🥈', color: '#c0c0c0' };
