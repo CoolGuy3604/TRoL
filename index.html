@@ -896,7 +896,7 @@
         /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
         .card-rank-medal {
             position: absolute !important;
-            top: 6px !important;
+            top: 9px !important;
             left: 3px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
@@ -953,12 +953,43 @@
         .rank-word-wrap.rank-bronze .rank-sparkle.s5 { bottom: -4px; left: 50%; }
         .rank-word-wrap.rank-bronze .rank-sparkle.s6 { top: 35%; right: -6px; }
 
+        /* НОВОЕ: Звёздочки s7–s24 для богатого несинхронного перелива */
+        .rank-sparkle.s7  { --s-size: 4px;   top: -6px;    left: 28%;  animation-delay: -0.4s; animation-duration: 6.3s; }
+        .rank-sparkle.s8  { --s-size: 5.5px; top: -4px;    left: 62%;  animation-delay: -2.1s; animation-duration: 7.7s; }
+        .rank-sparkle.s9  { --s-size: 3.5px; top: -7px;    left: 78%;  animation-delay: -4.5s; animation-duration: 5.8s; }
+        .rank-sparkle.s10 { --s-size: 6px;   bottom: -6px; left: 8%;   animation-delay: -1.3s; animation-duration: 8.1s; }
+        .rank-sparkle.s11 { --s-size: 4px;   bottom: -5px; left: 38%;  animation-delay: -3.7s; animation-duration: 6.9s; }
+        .rank-sparkle.s12 { --s-size: 5px;   bottom: -7px; left: 66%;  animation-delay: -5.2s; animation-duration: 7.4s; }
+        .rank-sparkle.s13 { --s-size: 3.5px; top: 10%;     right: -5px; animation-delay: -1.9s; animation-duration: 6.1s; }
+        .rank-sparkle.s14 { --s-size: 6px;   bottom: 8%;   right: -7px; animation-delay: -4.1s; animation-duration: 8.6s; }
+        .rank-sparkle.s15 { --s-size: 4.5px; top: 5%;      left: 6%;   animation-delay: -2.8s; animation-duration: 7.2s; }
+        .rank-sparkle.s16 { --s-size: 4px;   bottom: 6%;   left: 54%;  animation-delay: -6.0s; animation-duration: 5.6s; }
+        .rank-sparkle.s17 { --s-size: 5.5px; top: -5px;    left: 40%;  animation-delay: -3.1s; animation-duration: 8.9s; }
+        .rank-sparkle.s18 { --s-size: 3.5px; bottom: -4px; right: 6%;  animation-delay: -0.8s; animation-duration: 6.5s; }
+        .rank-sparkle.s19 { --s-size: 5px;   top: 18%;     left: 72%;  animation-delay: -4.8s; animation-duration: 7.9s; }
+        .rank-sparkle.s20 { --s-size: 4px;   top: 65%;     left: 18%;  animation-delay: -1.5s; animation-duration: 6.7s; }
+        .rank-sparkle.s21 { --s-size: 6.5px; top: -7px;    right: 24%; animation-delay: -5.6s; animation-duration: 9.2s; }
+        .rank-sparkle.s22 { --s-size: 4px;   bottom: -6px; left: 45%;  animation-delay: -2.3s; animation-duration: 5.9s; }
+        .rank-sparkle.s23 { --s-size: 4.5px; top: 52%;     right: -4px; animation-delay: -3.5s; animation-duration: 7.1s; }
+        .rank-sparkle.s24 { --s-size: 3.5px; top: 12%;     left: 33%;  animation-delay: -6.4s; animation-duration: 8.3s; }
+
+        /* НОВОЕ: Точечная корректировка внутренних звёздок нового набора для «Серебра» и «Бронзы» */
+        .rank-word-wrap.rank-silver .rank-sparkle.s15 { top: -3px; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s19 { top: -3px; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s20 { bottom: -3px; top: auto; }
+        .rank-word-wrap.rank-silver .rank-sparkle.s24 { top: -3px; }
+
+        .rank-word-wrap.rank-bronze .rank-sparkle.s15 { top: -3px; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s19 { top: -3px; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s20 { bottom: -3px; top: auto; }
+        .rank-word-wrap.rank-bronze .rank-sparkle.s24 { top: -3px; }
+
         @keyframes rankSparkleFloat {
-            0%, 15%, 100% {
+            0%, 30%, 70%, 100% {
                 opacity: 0;
             }
-            50%, 60% {
-                opacity: 1;
+            48%, 52% {
+                opacity: 0.95;
             }
         }
 
@@ -2066,21 +2097,28 @@
                 let cleanDate = invRecord.date ? invRecord.date.replace("Дата получения: ", "") : "--";
                 infoDate.innerHTML = `📅 Дата получения: <strong>${cleanDate}</strong>`;
                 infoRolls.innerHTML = `🎰 Круток потребовалось: <strong>${invRecord.rollsToDrop || "Неизвестно"}</strong>`;
-                
+
+                // Ранг предмета вычисляем заранее, чтобы использовать и для повторов, и для строки ранга
+                const rankInfo = getItemRank(item, invRecord.duplicatesCount || 0);
+
                 if (invRecord.duplicatesCount && invRecord.duplicatesCount > 0) {
-                    infoDup.innerHTML = `♻️ Количество повторов: <strong style="color: #ffffff !important;">${invRecord.duplicatesCount}</strong>`;
+                    const dupColor = rankInfo.key !== 'none' ? rankInfo.color : '#ffffff';
+                    infoDup.innerHTML = `♻️ Количество повторов: <strong style="color: ${dupColor} !important;">${invRecord.duplicatesCount}</strong>`;
                     infoDup.style.display = "block";
                 } else {
                     infoDup.style.display = "none";
                 }
 
-                // НОВОЕ: отображение ранга предмета с 4-лучевыми звёздочками вокруг слова ранга (класс rank-${key} для индивидуального позиционирования)
-                const rankInfo = getItemRank(item, invRecord.duplicatesCount || 0);
+                // НОВОЕ: отображение ранга предмета с 24 звёздочками вокруг слова ранга
                 if (rankInfo.key === "none") {
                     infoRank.style.display = "none";
                 } else {
                     infoRank.style.display = "block";
-                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-${rankInfo.key}" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong><span class="rank-sparkle s1"></span><span class="rank-sparkle s2"></span><span class="rank-sparkle s3"></span><span class="rank-sparkle s4"></span><span class="rank-sparkle s5"></span><span class="rank-sparkle s6"></span></span>`;
+                    let sparklesHtml = '';
+                    for (let i = 1; i <= 24; i++) {
+                        sparklesHtml += `<span class="rank-sparkle s${i}"></span>`;
+                    }
+                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-${rankInfo.key}" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                 }
             }
             
