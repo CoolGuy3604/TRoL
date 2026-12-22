@@ -893,6 +893,18 @@
             display: inline-block;
         }
 
+        /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
+        .card-rank-medal {
+            position: absolute !important;
+            top: 7px !important;
+            left: 8px !important;
+            font-size: 1.15rem !important;
+            line-height: 1 !important;
+            z-index: 100 !important;
+            pointer-events: none !important;
+            user-select: none !important;
+        }
+
         /* Базовый контейнер карточки */
         .slot-item, .item-card {
             position: relative !important;
@@ -1051,6 +1063,7 @@
             <div class="modal-side-row" id="infoDateRow">📅 Дата получения: <strong>--</strong></div>
             <div class="modal-side-row" id="infoRollsRow">🎰 Круток потребовалось: <strong>--</strong></div>
             <div class="modal-side-row" id="infoDuplicatesRow" style="font-size: 1rem; color: #eee; white-space: nowrap; display: none;">♻️ Количество повторов: <strong style="color: #ffffff !important;">--</strong></div>
+            <div class="modal-side-row" id="infoRankRow" style="display: none;">🥉 Ранг: <strong>--</strong></div>
         </div>
     </div>
 
@@ -1162,6 +1175,36 @@
             mythic: { name: "Мифический", color: "#ff1414", totalChance: 0.030 },
             legendary: { name: "Легендарный", color: "#ffc800", totalChance: 0.012 }
         };
+
+        // ==================== НОВОЕ: СИСТЕМА РАНГОВ ПРЕДМЕТОВ ====================
+        // Пороги по количеству повторов (duplicatesCount) для каждой редкости отдельно.
+        // Легко менять числа для каждой редкости в будущем.
+        const RANK_THRESHOLDS = {
+            common:    { bronze: 2, silver: 3, gold: 4 },
+            rare:      { bronze: 2, silver: 3, gold: 4 },
+            superRare: { bronze: 2, silver: 3, gold: 4 },
+            epic:      { bronze: 2, silver: 3, gold: 4 },
+            mythic:    { bronze: 2, silver: 3, gold: 4 },
+            legendary: { bronze: 2, silver: 3, gold: 4 }
+        };
+
+        // Возвращает объект ранга для предмета по его редкости и числу повторов
+        function getItemRank(item, duplicatesCount = 0) {
+            const rarityKey = item && item.rarityKey ? item.rarityKey : 'common';
+            const thresholds = RANK_THRESHOLDS[rarityKey] || RANK_THRESHOLDS.common;
+            const count = Number(duplicatesCount) || 0;
+
+            if (count >= thresholds.gold) {
+                return { key: 'gold', name: 'Золото', emoji: '🥇', color: '#ffd700' };
+            }
+            if (count >= thresholds.silver) {
+                return { key: 'silver', name: 'Серебро', emoji: '🥈', color: '#c0c0c0' };
+            }
+            if (count >= thresholds.bronze) {
+                return { key: 'bronze', name: 'Бронза', emoji: '🥉', color: '#ff8c00' };
+            }
+            return { key: 'none', name: '–', emoji: '', color: '#ffffff' };
+        }
 
         // ===== НОВЫЙ МАССИВ ITEMS: ПОЛНАЯ ОЧИСТКА ОТ СТАРЫХ ТЕСТОВЫХ ПРЕДМЕТОВ =====
         const ITEMS = [
@@ -1944,6 +1987,7 @@
             const infoDate = document.getElementById("infoDateRow");
             const infoRolls = document.getElementById("infoRollsRow");
             const infoDup = document.getElementById("infoDuplicatesRow");
+            const infoRank = document.getElementById("infoRankRow");
             
             let rarity = getItemRarity(item);
             let rarityClass = getRarityClass(item.rarityKey);
@@ -1971,6 +2015,15 @@
                     infoDup.style.display = "block";
                 } else {
                     infoDup.style.display = "none";
+                }
+
+                // НОВОЕ: отображение ранга предмета
+                const rankInfo = getItemRank(item, invRecord.duplicatesCount || 0);
+                if (rankInfo.key === "none") {
+                    infoRank.style.display = "none";
+                } else {
+                    infoRank.style.display = "block";
+                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>`;
                 }
             }
             
@@ -2042,6 +2095,12 @@
                             const invRecord = inventory.find(record => record.id === item.id);
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
+                            // НОВОЕ: определяем ранг предмета по числу повторов
+                            const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
+                            const rankMedalHtml = rankInfo.key !== 'none'
+                                ? `<span class="card-rank-medal">${rankInfo.emoji}</span>`
+                                : '';
+                            
                             let card = document.createElement('div');
                             card.className = `item-card ${rarityClass}`;
                             card.setAttribute('data-item-id', item.id);
@@ -2051,6 +2110,7 @@
                             
                             card.innerHTML = `
                                 ${dotHtml}
+                                ${rankMedalHtml}
                                 <img src="${item.img}" class="grid-img" alt="${escapeHtml(item.name)}" onerror="this.style.display='none'">
                                 <div class="item-name">${escapeHtml(item.name)}</div>
                                 <div class="badge ${textClass}">${rarity.name}</div>
