@@ -896,7 +896,7 @@
         /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
         .card-rank-medal {
             position: absolute !important;
-            top: 12px !important;
+            top: 10px !important;
             left: 3px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
@@ -929,70 +929,47 @@
             animation: rankSparkleFloat 24s ease-in-out infinite;
         }
 
-        /* Базовые позиции (идеальный вариант для «Золото» — координаты не тронуты!) */
-        .rank-sparkle.s1 { --s-size: 4.5px; top: -3px; left: 14%; animation-delay: 0s; }
-        .rank-sparkle.s2 { --s-size: 6.5px; top: -5px; right: 10%; animation-delay: -12s; }
-        .rank-sparkle.s3 { --s-size: 5px; bottom: -3px; left: 26%; animation-delay: -6s; }
-        .rank-sparkle.s4 { --s-size: 7px; bottom: -4px; right: 15%; animation-delay: -18s; }
-        .rank-sparkle.s5 { --s-size: 5px; top: 22%; left: 46%; animation-delay: -3s; }
-        .rank-sparkle.s6 { --s-size: 5.5px; top: 38%; right: -6px; animation-delay: -15s; }
-
-        /* Корректировка позиций звёздочек для слова «Серебро» (в тех же границах, но по краям, чтобы не тонули в буквах) */
-        .rank-word-wrap.rank-silver .rank-sparkle.s1 { top: -5px; left: 12%; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s2 { top: -6px; right: 8%; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s3 { bottom: -5px; left: 20%; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s4 { bottom: -6px; right: 16%; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s5 { top: -4px; left: 48%; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s6 { top: 36%; right: -7px; }
-
-        /* Корректировка позиций звёздочек для слова «Бронза» (в тех же границах, аккуратно вокруг слова) */
-        .rank-word-wrap.rank-bronze .rank-sparkle.s1 { top: -5px; left: 15%; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s2 { top: -6px; right: 12%; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s3 { bottom: -5px; left: 22%; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s4 { bottom: -5px; right: 14%; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s5 { bottom: -4px; left: 50%; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s6 { top: 35%; right: -6px; }
-
-        /* НОВОЕ: Звёздочки s7–s24 для богатого несинхронного перелива */
-        .rank-sparkle.s7  { --s-size: 4px;   top: -6px;    left: 28%;  animation-delay: -9s; }
-        .rank-sparkle.s8  { --s-size: 5.5px; top: -4px;    left: 62%;  animation-delay: -21s; }
-        .rank-sparkle.s9  { --s-size: 3.5px; top: -7px;    left: 78%;  animation-delay: -1s; }
-        .rank-sparkle.s10 { --s-size: 6px;   bottom: -6px; left: 8%;   animation-delay: -13s; }
-        .rank-sparkle.s11 { --s-size: 4px;   bottom: -5px; left: 38%;  animation-delay: -7s; }
-        .rank-sparkle.s12 { --s-size: 5px;   bottom: -7px; left: 66%;  animation-delay: -19s; }
-        .rank-sparkle.s13 { --s-size: 3.5px; top: 10%;     right: -5px; animation-delay: -4s; }
-        .rank-sparkle.s14 { --s-size: 6px;   bottom: 8%;   right: -7px; animation-delay: -16s; }
-        .rank-sparkle.s15 { --s-size: 4.5px; top: 5%;      left: 6%;   animation-delay: -10s; }
-        .rank-sparkle.s16 { --s-size: 4px;   bottom: 6%;   left: 54%;  animation-delay: -22s; }
-        .rank-sparkle.s17 { --s-size: 5.5px; top: -5px;    left: 40%;  animation-delay: -2s; }
-        .rank-sparkle.s18 { --s-size: 3.5px; bottom: -4px; right: 6%;  animation-delay: -14s; }
-        .rank-sparkle.s19 { --s-size: 5px;   top: 18%;     left: 72%;  animation-delay: -8s; }
-        .rank-sparkle.s20 { --s-size: 4px;   top: 65%;     left: 18%;  animation-delay: -20s; }
-        .rank-sparkle.s21 { --s-size: 6.5px; top: -7px;    right: 24%; animation-delay: -5s; }
-        .rank-sparkle.s22 { --s-size: 4px;   bottom: -6px; left: 45%;  animation-delay: -17s; }
-        .rank-sparkle.s23 { --s-size: 4.5px; top: 52%;     right: -4px; animation-delay: -11s; }
-        .rank-sparkle.s24 { --s-size: 3.5px; top: 12%;     left: 33%;  animation-delay: -23s; }
-
-        /* НОВОЕ: Точечная корректировка внутренних звёздок нового набора для «Серебра» и «Бронзы» */
-        .rank-word-wrap.rank-silver .rank-sparkle.s15 { top: -3px; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s19 { top: -3px; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s20 { bottom: -3px; top: auto; }
-        .rank-word-wrap.rank-silver .rank-sparkle.s24 { top: -3px; }
-
-        .rank-word-wrap.rank-bronze .rank-sparkle.s15 { top: -3px; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s19 { top: -3px; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s20 { bottom: -3px; top: auto; }
-        .rank-word-wrap.rank-bronze .rank-sparkle.s24 { top: -3px; }
-
-        /* Свечение занимает ровно 25% цикла (от 0% до 25%), остальные 75% времени звёздочка скрыта */
+        /* Каждая группа горит 6 секунд (25% от 24s) с мягким перехлёстом затухания/появления, без движения с места */
         @keyframes rankSparkleFloat {
-            0%, 25%, 100% {
+            0%, 28%, 100% {
                 opacity: 0;
             }
-            10%, 15% {
+            10%, 18% {
                 opacity: 0.95;
             }
         }
+
+        /* === УЗОР 1 (0s – 6s): 6 равномерно разнесённых звёзд === */
+        .rank-sparkle.s1  { --s-size: 4.5px; top: -5px;    left: 6%;   animation-delay: 0s; }
+        .rank-sparkle.s2  { --s-size: 6px;   top: -6px;    left: 48%;  animation-delay: -0.3s; }
+        .rank-sparkle.s3  { --s-size: 4px;   top: -4px;    right: 4%;  animation-delay: -0.6s; }
+        .rank-sparkle.s4  { --s-size: 5.5px; top: 42%;     right: -7px; animation-delay: -0.2s; }
+        .rank-sparkle.s5  { --s-size: 6.5px; bottom: -5px; right: 20%; animation-delay: -0.5s; }
+        .rank-sparkle.s6  { --s-size: 4.5px; bottom: -5px; left: 16%;  animation-delay: -0.8s; }
+
+        /* === УЗОР 2 (6s – 12s): смещённый рисунок по другим точкам контура === */
+        .rank-sparkle.s7  { --s-size: 6px;   top: -6px;    left: 24%;  animation-delay: -6s; }
+        .rank-sparkle.s8  { --s-size: 4px;   top: -5px;    right: 22%; animation-delay: -6.4s; }
+        .rank-sparkle.s9  { --s-size: 5.5px; top: 14%;     right: -6px; animation-delay: -6.7s; }
+        .rank-sparkle.s10 { --s-size: 4.5px; bottom: -6px; right: 6%;  animation-delay: -6.2s; }
+        .rank-sparkle.s11 { --s-size: 6.5px; bottom: -5px; left: 42%;  animation-delay: -6.5s; }
+        .rank-sparkle.s12 { --s-size: 4px;   bottom: -4px; left: 5%;   animation-delay: -6.8s; }
+
+        /* === УЗОР 3 (12s – 18s): акценты на углы и нижнюю/верхнюю дугу === */
+        .rank-sparkle.s13 { --s-size: 5px;   top: -4px;    left: 14%;  animation-delay: -12s; }
+        .rank-sparkle.s14 { --s-size: 6.5px; top: -7px;    left: 62%;  animation-delay: -12.3s; }
+        .rank-sparkle.s15 { --s-size: 4.5px; bottom: 12%;  right: -7px; animation-delay: -12.6s; }
+        .rank-sparkle.s16 { --s-size: 5.5px; bottom: -6px; right: 32%; animation-delay: -12.2s; }
+        .rank-sparkle.s17 { --s-size: 4px;   bottom: -5px; left: 26%;  animation-delay: -12.5s; }
+        .rank-sparkle.s18 { --s-size: 5px;   top: 2%;      left: 38%;  animation-delay: -12.8s; }
+
+        /* === УЗОР 4 (18s – 24s): широкое обрамление с акцентом на противоположные края === */
+        .rank-sparkle.s19 { --s-size: 5.5px; top: -6px;    left: 34%;  animation-delay: -18s; }
+        .rank-sparkle.s20 { --s-size: 6px;   top: -5px;    right: 12%; animation-delay: -18.4s; }
+        .rank-sparkle.s21 { --s-size: 4px;   top: 56%;     right: -6px; animation-delay: -18.7s; }
+        .rank-sparkle.s22 { --s-size: 6.5px; bottom: -5px; right: 14%; animation-delay: -18.2s; }
+        .rank-sparkle.s23 { --s-size: 5px;   bottom: -6px; left: 52%;  animation-delay: -18.5s; }
+        .rank-sparkle.s24 { --s-size: 4.5px; bottom: -4px; left: 10%;  animation-delay: -18.8s; }
 
         /* Базовый контейнер карточки */
         .slot-item, .item-card {
