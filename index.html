@@ -1024,7 +1024,7 @@
             }
         }
 
-        /* НОВОЕ: Обёртка для живого огня на слове «Золото» и холст огня */
+        /* НОВОЕ: Обёртка для живого контурного огня на слове «Золото» и холст огня */
         .gold-fire-wrap {
             position: relative;
             display: inline-block;
@@ -1032,13 +1032,10 @@
 
         #goldFireCanvas {
             position: absolute;
-            left: -14px;
-            bottom: -4px;
-            width: calc(100% + 28px);
-            height: 44px;
+            left: -12px;
+            bottom: -2px;
             pointer-events: none;
-            z-index: 2;
-            mix-blend-mode: screen;
+            z-index: 5;
         }
 
         /* Базовый контейнер карточки */
@@ -1815,7 +1812,7 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки с конфетти-сердечками (60 FPS, спрайт) ====================
+        // ==================== НОВОЕ: Хлопушки с 400 сердечками, 11 сек, 120+ FPS ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
@@ -1844,7 +1841,6 @@
             heartSprite.height = SPRITE_SIZE;
             const hctx = heartSprite.getContext("2d");
 
-            // Рисуем сердечко в центре спрайта
             const hs = SPRITE_SIZE * 0.42;
             const cx = SPRITE_SIZE / 2;
             const cy = SPRITE_SIZE / 2;
@@ -1865,40 +1861,39 @@
             hctx.ellipse(cx - hs * 0.25, cy - hs * 0.08, hs * 0.16, hs * 0.24, -0.5, 0, Math.PI * 2);
             hctx.fill();
 
-            // --- ЧАСТИЦЫ ---
-            const TOTAL = 150;
+            // --- ЧАСТИЦЫ: 400 сердечек (по 200 с каждой стороны) ---
+            const TOTAL = 400;
             const HALF = Math.floor(TOTAL / 2);
             const particles = [];
 
             function spawnBurst(originX, originY, targetX, targetY, count) {
                 for (let i = 0; i < count; i++) {
                     const baseAngle = Math.atan2(targetY - originY, targetX - originX);
-                    const spread = (Math.random() - 0.5) * Math.PI * 0.7;
+                    const spread = (Math.random() - 0.5) * Math.PI * 0.75;
                     const angle = baseAngle + spread;
-                    const speed = (14 + Math.random() * 10) / 16.67; // px за миллисекунду (прим. 14..24 px/кадр при 60 FPS)
+                    const speed = (14 + Math.random() * 12) / 16.67;
 
                     particles.push({
                         x: originX,
                         y: originY,
                         vx: Math.cos(angle) * speed,
                         vy: Math.sin(angle) * speed,
-                        size: 16 + Math.random() * 10, // 16..26 px
+                        size: 14 + Math.random() * 12, // 14..26 px
                         rotation: Math.random() * Math.PI * 2,
-                        rotSpeed: (Math.random() - 0.5) * 0.002, // рад/мс
-                        swayAmp: 12 + Math.random() * 16,        // px
+                        rotSpeed: (Math.random() - 0.5) * 0.002,
+                        swayAmp: 12 + Math.random() * 18,
                         swayPhase: Math.random() * Math.PI * 2,
-                        swayFreq: 0.002 + Math.random() * 0.0015, // рад/мс
-                        bornAt: 0
+                        swayFreq: 0.002 + Math.random() * 0.0015
                     });
                 }
             }
 
-            // Две хлопушки: снизу-слева и снизу-справа, в сторону верхнего центра
-            spawnBurst(0, H, W * 0.5, H * 0.2, HALF);
-            spawnBurst(W, H, W * 0.5, H * 0.2, TOTAL - HALF);
+            // Две хлопушки: снизу-слева и снизу-справа, в сторону верхней части экрана (по всей ширине)
+            spawnBurst(0, H, W * 0.5, H * 0.1, HALF);
+            spawnBurst(W, H, W * 0.5, H * 0.1, TOTAL - HALF);
 
-            const DURATION = 8000;
-            const FADE_START = 6500;
+            const DURATION = 11000;      // ~11 секунд: 1 с залп + 10 с медленное падение
+            const FADE_START = 9500;     // затухание только в последние 1.5 с
             const startTime = performance.now();
 
             function drawHeartSprite(p) {
@@ -1913,7 +1908,6 @@
                 const elapsed = now - startTime;
                 ctx.clearRect(0, 0, W, H);
 
-                // В первые 1 с — мощный залп; потом — медленное планирование
                 const boostPhase = elapsed < 1000;
 
                 let aliveCount = 0;
@@ -1926,10 +1920,8 @@
                     const p = particles[i];
 
                     if (boostPhase) {
-                        // Взрывной этап: лёгкая гравитация, быстро поднимаются
-                        p.vy += 0.00035 * 16; // ~0.0056 px/мс²
+                        p.vy += 0.00035 * 16;
                     } else {
-                        // Медленное планирование: очень низкая гравитация, сопротивление
                         p.vy += 0.00018 * 16;
                         p.vx *= 0.9975;
                         p.vy *= 0.9975;
@@ -1938,7 +1930,6 @@
                     p.x += p.vx * 16;
                     p.y += p.vy * 16;
 
-                    // Синусоидальное покачивание
                     const sway = Math.sin(elapsed * p.swayFreq + p.swayPhase) * p.swayAmp * 0.02;
                     p.x += sway;
 
@@ -1964,167 +1955,188 @@
             confettiRafId = requestAnimationFrame(tick);
         }
 
-        // ==================== НОВОЕ: Настоящий живой огонь на слове «Золото» ====================
-        function stopGoldFireAnimation() {
+        // ==================== НОВОЕ: Живой огонь строго по контуру букв «Золото» ====================
+        function stopGoldContourFire() {
             if (goldFireRafId) {
                 cancelAnimationFrame(goldFireRafId);
                 goldFireRafId = null;
             }
         }
 
-        function startGoldFireAnimation() {
-            stopGoldFireAnimation();
+        function startGoldContourFire() {
+            stopGoldContourFire();
 
+            const wordEl = document.getElementById("goldRankWord");
             const canvas = document.getElementById("goldFireCanvas");
-            if (!canvas) return;
+            if (!wordEl || !canvas) return;
+
             const ctx = canvas.getContext("2d");
             const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
-            const cssW = canvas.clientWidth || 110;
-            const cssH = canvas.clientHeight || 44;
+            const wordRect = wordEl.getBoundingClientRect();
+            const cs = getComputedStyle(wordEl);
+            const fontPx = parseFloat(cs.fontSize) || 16;
+            const fontWeight = cs.fontWeight || "700";
+            const fontFamily = cs.fontFamily || "'Segoe UI', Roboto, Arial, sans-serif";
+
+            // Размеры canvas = слово + отступы для пламени
+            const cssW = Math.ceil(wordRect.width) + 24;
+            const cssH = Math.ceil(wordRect.height) + 24;
             canvas.width = Math.floor(cssW * dpr);
             canvas.height = Math.floor(cssH * dpr);
+            canvas.style.width = cssW + "px";
+            canvas.style.height = cssH + "px";
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, cssW, cssH);
 
-            // Частицы пламени
-            const flames = [];
-            const sparks = [];
-            const FLAME_COUNT = 48;
-            const SPARK_COUNT = 8;
+            // --- ПОИСК КОНТУРА БУКВ ---
+            // Отрисовываем «Золото» на offscreen-canvas в тех же координатах, что и слово на экране
+            const off = document.createElement("canvas");
+            off.width = Math.floor(cssW * dpr);
+            off.height = Math.floor(cssH * dpr);
+            const octx = off.getContext("2d");
+            octx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-            function spawnFlame() {
+            const baseX = 12;
+            const baseY = 12 + Math.ceil(wordRect.height) * 0.82;
+            octx.font = `${fontWeight} ${fontPx}px ${fontFamily}`;
+            octx.textBaseline = "alphabetic";
+            octx.fillStyle = "#ffffff";
+            octx.fillText("Золото", baseX, baseY);
+
+            // Считываем пиксели и находим граничные (контурные) пиксели букв
+            const imgData = octx.getImageData(0, 0, off.width, off.height);
+            const data = imgData.data;
+            const W_off = off.width;
+            const H_off = off.height;
+
+            const contourPoints = [];
+            const step = 1; // пиксели
+            const alphaAt = (x, y) => data[(y * W_off + x) * 4 + 3] || 0;
+
+            for (let y = 1; y < H_off - 1; y += step) {
+                for (let x = 1; x < W_off - 1; x += step) {
+                    const a = alphaAt(x, y);
+                    if (a > 128) {
+                        // Проверяем, есть ли рядом пустой сосед (граничный пиксель)
+                        const isEmptyNeighbor =
+                            alphaAt(x - 1, y) < 64 ||
+                            alphaAt(x + 1, y) < 64 ||
+                            alphaAt(x, y - 1) < 64 ||
+                            alphaAt(x, y + 1) < 64;
+                        if (isEmptyNeighbor) {
+                            // Переводим в CSS-координаты для основного canvas
+                            contourPoints.push({ x: x / dpr, y: y / dpr });
+                        }
+                    }
+                }
+            }
+
+            // Если контур не найден (на всякий случай) — выходим
+            if (contourPoints.length === 0) return;
+
+            // --- ЧАСТИЦЫ ПЛАМЕНИ И КРОМКА ЖАРА ---
+            const flameParticles = [];
+            const MAX_PARTICLES = 520;
+
+            function spawnParticle() {
+                const p = contourPoints[(Math.random() * contourPoints.length) | 0];
                 return {
-                    x: Math.random() * cssW,
-                    y: cssH - 2 - Math.random() * 4,
-                    vy: -(0.35 + Math.random() * 0.55), // вверх px/кадр (60 FPS)
+                    x: p.x,
+                    y: p.y,
                     vx: (Math.random() - 0.5) * 0.35,
-                    size: 5 + Math.random() * 7,
+                    vy: -(0.9 + Math.random() * 1.3),
+                    size: 2.2 + Math.random() * 2.6,
                     life: 1,
-                    decay: 0.012 + Math.random() * 0.012,
+                    decay: 0.03 + Math.random() * 0.025,
                     swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.06 + Math.random() * 0.08,
-                    spark: false
-                };
-            }
-            function spawnSpark() {
-                return {
-                    x: Math.random() * cssW,
-                    y: cssH - 8 - Math.random() * 10,
-                    vy: -(0.8 + Math.random() * 0.9),
-                    vx: (Math.random() - 0.5) * 0.6,
-                    size: 1 + Math.random() * 1.5,
-                    life: 1,
-                    decay: 0.022 + Math.random() * 0.018,
-                    swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.09 + Math.random() * 0.1,
-                    spark: true
+                    swaySpeed: 0.06 + Math.random() * 0.07,
+                    wobble: (Math.random() - 0.5) * 0.8
                 };
             }
 
-            for (let i = 0; i < FLAME_COUNT; i++) {
-                const f = spawnFlame();
-                f.y -= Math.random() * cssH * 0.7;
-                f.life = 0.3 + Math.random() * 0.7;
-                flames.push(f);
-            }
-            for (let i = 0; i < SPARK_COUNT; i++) {
-                const s = spawnSpark();
-                s.y -= Math.random() * cssH * 0.5;
-                s.life = 0.2 + Math.random() * 0.8;
-                sparks.push(s);
-            }
-
-            function drawFlame(p) {
+            function drawFlameParticle(p) {
                 const life = p.life;
-                // Цвет по высоте/жизни: у основания ярко-оранжево-красный, выше — алый, на кончике — тёмно-красный дымчатый
+                // Градиент от оранжево-красного ядра к тёмно-красному кончику
                 let r, g, b, a;
-                if (life > 0.65) {
-                    // Основание: ярко-оранжево-красный
-                    const t = (life - 0.65) / 0.35;
+                if (life > 0.7) {
+                    const t = (life - 0.7) / 0.3;
                     r = 255;
-                    g = Math.floor(60 * t + 40);
+                    g = Math.floor(69 * t + 40);
                     b = 0;
-                    a = 0.85;
-                } else if (life > 0.3) {
-                    // Средняя часть: насыщенный алый
-                    const t = (life - 0.3) / 0.35;
-                    r = Math.floor(235 * (1 - t) + 255 * t);
-                    g = Math.floor(15 * (1 - t) + 60 * t);
-                    b = Math.floor(15 * (1 - t));
-                    a = 0.65 + 0.2 * t;
+                    a = 0.9;
+                } else if (life > 0.35) {
+                    const t = (life - 0.35) / 0.35;
+                    r = Math.floor(255 * t + 255 * (1 - t));
+                    g = Math.floor(69 * t + 0 * (1 - t));
+                    b = 0;
+                    a = 0.65 + 0.25 * t;
                 } else {
-                    // Кончик: тёмно-красный, затухающий
-                    const t = life / 0.3;
-                    r = Math.floor(160 * (1 - t) + 235 * t);
-                    g = Math.floor(0 * (1 - t) + 15 * t);
+                    const t = life / 0.35;
+                    r = Math.floor(153 * (1 - t) + 255 * t);
+                    g = 0;
                     b = 0;
                     a = 0.65 * t;
                 }
 
-                const width = p.size * (0.35 + life * 0.65);
-                const height = p.size * (1.3 + life * 1.6);
+                const width = p.size * (0.35 + life * 0.85);
+                const height = p.size * (1.4 + life * 2.2);
 
-                // Язычок пламени: сужается кверху (треугольник с округлым основанием)
                 ctx.globalAlpha = a;
                 ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
                 ctx.beginPath();
-                ctx.moveTo(p.x - width / 2, p.y + height * 0.15);
-                ctx.quadraticCurveTo(p.x - width * 0.55, p.y - height * 0.4, p.x, p.y - height);
-                ctx.quadraticCurveTo(p.x + width * 0.55, p.y - height * 0.4, p.x + width / 2, p.y + height * 0.15);
-                ctx.quadraticCurveTo(p.x, p.y + height * 0.35, p.x - width / 2, p.y + height * 0.15);
+                // Язычок огня: заострённый кверху
+                ctx.moveTo(p.x - width / 2, p.y);
+                ctx.quadraticCurveTo(p.x - width * 0.55, p.y - height * 0.45, p.x, p.y - height);
+                ctx.quadraticCurveTo(p.x + width * 0.55, p.y - height * 0.45, p.x + width / 2, p.y);
+                ctx.quadraticCurveTo(p.x, p.y + height * 0.18, p.x - width / 2, p.y);
                 ctx.closePath();
                 ctx.fill();
-
-                // Внутренняя более яркая сердцевина (жёлто-оранжевая) у основания
-                if (life > 0.55) {
-                    ctx.globalAlpha = a * 0.7;
-                    ctx.fillStyle = "rgb(255, 180, 60)";
-                    ctx.beginPath();
-                    ctx.moveTo(p.x - width * 0.22, p.y + height * 0.1);
-                    ctx.quadraticCurveTo(p.x, p.y - height * 0.45, p.x + width * 0.22, p.y + height * 0.1);
-                    ctx.closePath();
-                    ctx.fill();
-                }
             }
 
-            function drawSpark(p) {
-                ctx.globalAlpha = p.life;
-                ctx.fillStyle = "rgb(255, 60, 40)";
-                ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fill();
+            // Предзаполним частицы, чтобы огонь сразу был живым
+            for (let i = 0; i < 160; i++) {
+                const p = spawnParticle();
+                p.y -= Math.random() * 10;
+                p.life = 0.3 + Math.random() * 0.7;
+                flameParticles.push(p);
             }
+
+            // --- ПУЛЬСИРУЮЩАЯ КРОМКА ЖАРА (едва заметный контурный огонь вдоль букв) ---
+            let pulsePhase = 0;
 
             function tick() {
                 ctx.clearRect(0, 0, cssW, cssH);
 
-                // Обновляем и рисуем язычки пламени
-                for (let i = 0; i < flames.length; i++) {
-                    const p = flames[i];
-                    p.life -= p.decay;
-                    if (p.life <= 0) {
-                        const nf = spawnFlame();
-                        flames[i] = nf;
-                        continue;
-                    }
-                    p.x += p.vx + Math.sin(p.life * 30 + p.swayPhase) * 0.25;
-                    p.y += p.vy;
-                    // Слегка сужается по мере подъёма
-                    drawFlame(p);
+                // Спавним 18–25 новых частиц каждый кадр
+                const spawnCount = 18 + ((Math.random() * 8) | 0);
+                for (let i = 0; i < spawnCount && flameParticles.length < MAX_PARTICLES; i++) {
+                    flameParticles.push(spawnParticle());
                 }
 
-                // Обновляем и рисуем искры
-                for (let i = 0; i < sparks.length; i++) {
-                    const p = sparks[i];
+                // Обновляем и рисуем частицы пламени
+                for (let i = flameParticles.length - 1; i >= 0; i--) {
+                    const p = flameParticles[i];
                     p.life -= p.decay;
                     if (p.life <= 0) {
-                        sparks[i] = spawnSpark();
+                        flameParticles.splice(i, 1);
                         continue;
                     }
-                    p.x += p.vx + Math.sin(p.life * 25 + p.swayPhase) * 0.4;
+                    const sway = Math.sin(p.life * 22 + p.swayPhase) * 0.5 + p.wobble * 0.15;
+                    p.x += p.vx + sway;
                     p.y += p.vy;
-                    drawSpark(p);
+                    drawFlameParticle(p);
+                }
+
+                // Пульсирующая красно-оранжевая кромка жара вдоль контура букв
+                pulsePhase += 0.09;
+                const pulse = 0.35 + (Math.sin(pulsePhase) * 0.5 + 0.5) * 0.3; // 0.35..0.65
+
+                ctx.globalAlpha = pulse;
+                ctx.fillStyle = "rgb(255, 90, 30)";
+                for (let i = 0; i < contourPoints.length; i += 3) {
+                    const cp = contourPoints[i];
+                    ctx.fillRect(cp.x - 0.6, cp.y - 0.6, 1.3, 1.3);
                 }
 
                 ctx.globalAlpha = 1;
@@ -2473,7 +2485,7 @@
             console.log("🟢 Вызов модалки для ID:", id);
 
             // НОВОЕ: останавливаем анимацию огня при открытии другого предмета
-            stopGoldFireAnimation();
+            stopGoldContourFire();
             
             const item = ITEMS.find(i => i.id === id);
             if (!item) {
@@ -2559,9 +2571,9 @@
                         }
                         infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                     } else if (rankInfo.key === "gold") {
-                        // Золото: настоящий живой огонь на буквах
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="gold-fire-wrap"><strong style="color: #ffc800 !important; position: relative; z-index: 1;">${rankInfo.name}</strong><canvas id="goldFireCanvas" width="110" height="44"></canvas></span>`;
-                        startGoldFireAnimation();
+                        // Золото: родная HTML-структура + живой огонь строго по контуру букв
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="gold-fire-wrap"><strong id="goldRankWord" style="color: #ffc800 !important;">${rankInfo.name}</strong><canvas id="goldFireCanvas"></canvas></span>`;
+                        startGoldContourFire();
                     }
                 }
             }
@@ -2575,7 +2587,7 @@
         }
 
         function closeItemDescription() {
-            stopGoldFireAnimation();
+            stopGoldContourFire();
             const modal = document.getElementById("descModal");
             modal.style.setProperty("display", "none", "important");
             console.log("❌ Модалка закрыта");
