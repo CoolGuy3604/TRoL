@@ -896,7 +896,7 @@
         /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
         .card-rank-medal {
             position: absolute !important;
-            top: 11px !important;
+            top: 13px !important;
             left: 3px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
@@ -991,6 +991,89 @@
             100% {
                 transform: scale(1);
                 filter: drop-shadow(0 0 0 transparent);
+            }
+        }
+
+        /* НОВОЕ: Металлический блик беловатого цвета для ранга «Бронза» */
+        .rank-bronze-glint {
+            display: inline-block;
+            font-weight: bold;
+            color: #ff8c00;
+            background: linear-gradient(
+                110deg,
+                #ff8c00 0%,
+                #ff8c00 40%,
+                #fff5e6 50%,
+                #ff8c00 60%,
+                #ff8c00 100%
+            );
+            background-size: 250% 100%;
+            background-position: 120% 0;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: bronzeMetalGlint 6s linear infinite;
+        }
+
+        /* ~5 секунд спокойное состояние без бликов (0%..82%), затем быстрый проход блика слева направо (82%..100%) */
+        @keyframes bronzeMetalGlint {
+            0%, 82% {
+                background-position: 120% 0;
+            }
+            100% {
+                background-position: -40% 0;
+            }
+        }
+
+        /* НОВОЕ: Бегущая светящаяся белая обводка (SVG-контур) для ранга «Золото» */
+        .svg-gold-wrapper {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: baseline;
+            height: 1.15em;
+            overflow: visible;
+        }
+
+        .gold-contour-word {
+            height: 1.35em;
+            width: auto;
+            overflow: visible;
+            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+        }
+
+        .gold-base-text {
+            fill: #ffc800;
+        }
+
+        .gold-stroke-text tspan {
+            fill: transparent;
+            stroke: #ffffff;
+            stroke-width: 0.95px;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.95));
+            stroke-dasharray: 28 140;
+            stroke-dashoffset: 28;
+            animation: drawGoldContour 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            animation-delay: calc(var(--i) * 0.18s);
+        }
+
+        @keyframes drawGoldContour {
+            0% {
+                stroke-dashoffset: 28;
+                opacity: 0;
+            }
+            5% {
+                opacity: 1;
+            }
+            27% {
+                opacity: 1;
+            }
+            33%, 100% {
+                stroke-dashoffset: -120;
+                opacity: 0;
             }
         }
 
@@ -1158,6 +1241,9 @@
 
     <!-- ЗАДАЧА 2-б: Стрелочка заменена на смайлик пальца -->
     <button id="scrollToTopBtn">☝️</button>
+
+    <!-- НОВОЕ: Изолированный Canvas-слой для хлопушек с конфетти-сердечками -->
+    <canvas id="rankConfettiCanvas" style="position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; pointer-events: none !important; z-index: 9999999 !important; display: none;"></canvas>
 
     <script type="module">
         // ==================== ПОДКЛЮЧЕНИЕ FIREBASE ====================
@@ -1370,6 +1456,7 @@
         let stats = { total: 0, common: 0, rare: 0, superRare: 0, epic: 0, mythic: 0, legendary: 0 };
         let isResultScreen = false;
         let spinTextInterval = null;
+        let isRankUpScreen = false;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1672,6 +1759,7 @@
             btn.disabled = false;
             isResultScreen = false;
             isSpinning = false;
+            isRankUpScreen = false;
             removeGlow();
             
             startArrowsAnimation();
@@ -1735,7 +1823,134 @@
             isResultScreen = true;
         }
 
-        async function startSpin(finalItem) {
+        // ==================== НОВОЕ: Тихое переключение на вкладку «Кейс» ====================
+        function switchToCaseTabSilently() {
+            const caseBtn = document.querySelector('.tab-btn[data-tab="case"]');
+            if (!caseBtn) return;
+            if (caseBtn.classList.contains('active')) return; // уже на «Кейс» — ничего не делаем
+
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            caseBtn.classList.add('active');
+
+            document.getElementById("caseTab").classList.add("active");
+            document.getElementById("inventoryTab").classList.remove("active");
+            document.getElementById("collectionTab").classList.remove("active");
+            document.getElementById("statsTab").classList.remove("active");
+
+            updateTabsNotificationState();
+        }
+
+        // ==================== НОВОЕ: Хлопушки с конфетти-сердечками ====================
+        function fireRankHeartConfetti(colorHex) {
+            const canvas = document.getElementById("rankConfettiCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const dpr = window.devicePixelRatio || 1;
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+
+            canvas.width = W * dpr;
+            canvas.height = H * dpr;
+            canvas.style.display = "block";
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+
+            const particles = [];
+            const TOTAL = 100; // ~100 частиц (90–120 по ТЗ)
+            const HALF = Math.floor(TOTAL / 2);
+
+            function spawnBurst(originX, originY, targetX, targetY, count) {
+                for (let i = 0; i < count; i++) {
+                    // Угол в сторону центра с разбросом
+                    const baseAngle = Math.atan2(targetY - originY, targetX - originX);
+                    const spread = (Math.random() - 0.5) * Math.PI * 0.7;
+                    const angle = baseAngle + spread;
+                    const speed = 11 + Math.random() * 9;
+
+                    particles.push({
+                        x: originX,
+                        y: originY,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed - 3,
+                        size: 7 + Math.random() * 7,
+                        rotation: Math.random() * Math.PI * 2,
+                        rotSpeed: (Math.random() - 0.5) * 0.35,
+                        swayAmp: 1.5 + Math.random() * 2.5,
+                        swayPhase: Math.random() * Math.PI * 2,
+                        swaySpeed: 0.06 + Math.random() * 0.05,
+                        life: 1,
+                        decay: 0.006 + Math.random() * 0.005,
+                        color: colorHex
+                    });
+                }
+            }
+
+            // Две хлопушки: снизу-слева и снизу-справа, в сторону центра
+            spawnBurst(0, H, W * 0.5, H * 0.45, HALF);
+            spawnBurst(W, H, W * 0.5, H * 0.45, TOTAL - HALF);
+
+            const gravity = 0.32;
+            let rafId = null;
+            let startTime = performance.now();
+
+            function drawHeart(ctx, x, y, size, rotation, alpha, color) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rotation);
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                const s = size;
+                // Кривая Безье в форме сердечка
+                ctx.moveTo(0, s * 0.35);
+                ctx.bezierCurveTo(s * 0.1, -s * 0.1, s * 0.55, -s * 0.1, s * 0.55, s * 0.22);
+                ctx.bezierCurveTo(s * 0.55, s * 0.5, s * 0.12, s * 0.7, 0, s * 0.95);
+                ctx.bezierCurveTo(-s * 0.12, s * 0.7, -s * 0.55, s * 0.5, -s * 0.55, s * 0.22);
+                ctx.bezierCurveTo(-s * 0.55, -s * 0.1, -s * 0.1, -s * 0.1, 0, s * 0.35);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function tick(now) {
+                const elapsed = now - startTime;
+                ctx.clearRect(0, 0, W, H);
+
+                let aliveCount = 0;
+                for (let i = 0; i < particles.length; i++) {
+                    const p = particles[i];
+                    if (p.life <= 0) continue;
+                    aliveCount++;
+
+                    // Физика
+                    p.vy += gravity;
+                    p.vx *= 0.992;
+                    p.vy *= 0.992;
+
+                    // Покачивание
+                    const sway = Math.sin((elapsed * 0.001) * p.swaySpeed * 60 + p.swayPhase) * p.swayAmp * 0.15;
+
+                    p.x += p.vx + sway;
+                    p.y += p.vy;
+                    p.rotation += p.rotSpeed;
+                    p.life -= p.decay;
+
+                    drawHeart(ctx, p.x, p.y, p.size, p.rotation, Math.max(0, p.life), p.color);
+                }
+
+                if (aliveCount > 0 && elapsed < 6000) {
+                    rafId = requestAnimationFrame(tick);
+                } else {
+                    ctx.clearRect(0, 0, W, H);
+                    canvas.style.display = "none";
+                    if (rafId) cancelAnimationFrame(rafId);
+                }
+            }
+
+            rafId = requestAnimationFrame(tick);
+        }
+
+        async function startSpin(finalItem, shouldSwitchToCase = false) {
             let win = document.getElementById("slotWindow");
             const SLOTS_COUNT = 7;
             const TOTAL_STEPS = 200;
@@ -1797,6 +2012,12 @@
                 function step() {
                     if (currentStep >= TOTAL_STEPS) {
                         renderSlots();
+                        setTimeout(() => {
+                            // НОВОЕ: за ~280 мс до показа результата тихо переключаемся на «Кейс»
+                            if (shouldSwitchToCase) {
+                                switchToCaseTabSilently();
+                            }
+                        }, 720);
                         setTimeout(() => {
                             resolve(finalItem);
                         }, 1000);
@@ -1886,8 +2107,16 @@
             
             let won = getRandomItem();
             let isNew = !hasItem(won.id);
-            
-            await startSpin(won);
+
+            // НОВОЕ: определяем, повышается ли ранг при выпадении повтора
+            const invRec = inventory.find(i => i.id === won.id);
+            const currentDuplicates = invRec ? (invRec.duplicatesCount || 0) : 0;
+            const oldRank = getItemRank(won, currentDuplicates);
+            const newRank = getItemRank(won, currentDuplicates + 1);
+            const rankUpgraded = !isNew && (oldRank.key !== newRank.key);
+            isRankUpScreen = rankUpgraded;
+
+            await startSpin(won, isNew || rankUpgraded);
             
             // Умный звуковой движок при финише крутки барабана
             if (!isMuted) {
@@ -1965,7 +2194,12 @@
             
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
-                if (!isNew) {
+                if (!isNew && rankUpgraded) {
+                    // НОВОЕ: повышение ранга — хлопушки и белая плашка
+                    fireRankHeartConfetti(newRank.color);
+                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    verdictBlock.style.cssText = "display: block !important; background: #ffffff !important; color: #000000 !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
+                } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
                     verdictBlock.textContent = arr[Math.floor(Math.random() * arr.length)];
                     verdictBlock.style.cssText = "display: block !important; background: radial-gradient(circle at 30% 10%, #00ff66, #00cc44) !important; color: #1e1e2a !important; font-family: inherit !important; font-size: 2rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 3px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
@@ -2116,22 +2350,18 @@
                 } else {
                     infoRank.style.display = "block";
                     if (rankInfo.key === "bronze") {
-                        // Бронза: без звёздочек, только переливающийся блеск букв
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-bronze" style="--rank-color: ${rankInfo.color};"><strong class="rank-shimmer-text" style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong></span>`;
+                        // Бронза: металлический блик беловатого цвета (без звёздочек)
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-bronze-glint">${rankInfo.name}</span>`;
                     } else if (rankInfo.key === "silver") {
-                        // Серебро: только 24 звёздочки, без блеска
+                        // Серебро: только 24 звёздочки (без изменений)
                         let sparklesHtml = '';
                         for (let i = 1; i <= 24; i++) {
                             sparklesHtml += `<span class="rank-sparkle s${i}"></span>`;
                         }
                         infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                     } else if (rankInfo.key === "gold") {
-                        // Золото: одновременно 24 звёздочки и блеск букв
-                        let sparklesHtml = '';
-                        for (let i = 1; i <= 24; i++) {
-                            sparklesHtml += `<span class="rank-sparkle s${i}"></span>`;
-                        }
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-gold" style="--rank-color: ${rankInfo.color};"><strong class="rank-shimmer-text" style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
+                        // Золото: бегущая светящаяся белая SVG-обводка (без звёздочек)
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="svg-gold-wrapper"><svg class="gold-contour-word" viewBox="0 0 64 20"><text x="0" y="15" class="gold-base-text">Золото</text><text x="0" y="15" class="gold-stroke-text"><tspan style="--i: 0">З</tspan><tspan style="--i: 1">о</tspan><tspan style="--i: 2">л</tspan><tspan style="--i: 3">о</tspan><tspan style="--i: 4">т</tspan><tspan style="--i: 5">о</tspan></text></svg></span>`;
                     }
                 }
             }
@@ -2471,8 +2701,16 @@
             }, 600);
             
             let isNew = !hasItem(won.id);
+
+            // НОВОЕ: определяем, повышается ли ранг при выпадении повтора
+            const invRec = inventory.find(i => i.id === won.id);
+            const currentDuplicates = invRec ? (invRec.duplicatesCount || 0) : 0;
+            const oldRank = getItemRank(won, currentDuplicates);
+            const newRank = getItemRank(won, currentDuplicates + 1);
+            const rankUpgraded = !isNew && (oldRank.key !== newRank.key);
+            isRankUpScreen = rankUpgraded;
             
-            await startSpin(won);
+            await startSpin(won, isNew || rankUpgraded);
             
             if (!isMuted) {
                 if (activeDropAudio) {
@@ -2544,7 +2782,12 @@
             
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
-                if (!isNew) {
+                if (!isNew && rankUpgraded) {
+                    // НОВОЕ: повышение ранга — хлопушки и белая плашка
+                    fireRankHeartConfetti(newRank.color);
+                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    verdictBlock.style.cssText = "display: block !important; background: #ffffff !important; color: #000000 !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
+                } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
                     verdictBlock.textContent = arr[Math.floor(Math.random() * arr.length)];
                     verdictBlock.style.cssText = "display: block !important; background: radial-gradient(circle at 30% 10%, #00ff66, #00cc44) !important; color: #1e1e2a !important; font-family: inherit !important; font-size: 2rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 3px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
@@ -2807,10 +3050,11 @@
                             const verdictBlock = document.getElementById("rollVerdictBlock");
                             const isDuplicateDrop = verdictBlock && verdictBlock.textContent.includes("ПОВТОР");
                             
-                            if (isDuplicateDrop) {
+                            // НОВОЕ: Space разрешён только для обычного повтора БЕЗ повышения ранга
+                            if (isDuplicateDrop && !isRankUpScreen) {
                                 resetToInitialState();
                             } else {
-                                console.log("⌨️ Нажатие Пробела заблокировано для нового предмета. Закройте окно мышкой!");
+                                console.log("⌨️ Нажатие Пробела заблокировано для нового предмета или повышения ранга. Закройте окно мышкой!");
                             }
                         } else {
                             const openBtn = document.getElementById("openCaseBtn");
