@@ -896,7 +896,7 @@
         /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
         .card-rank-medal {
             position: absolute !important;
-            top: 13px !important;
+            top: 12px !important;
             left: 3px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
@@ -1024,56 +1024,43 @@
             }
         }
 
-        /* НОВОЕ: Бегущая светящаяся белая обводка (SVG-контур) для ранга «Золото» */
-        .svg-gold-wrapper {
-            display: inline-flex;
-            align-items: center;
-            vertical-align: baseline;
-            height: 1.15em;
-            overflow: visible;
+        /* НОВОЕ: Бесконечное пламя красного огня для ранга «Золото» */
+        .rank-gold-fire {
+            position: relative;
+            display: inline-block;
+            color: #ffc800 !important;
+            font-weight: bold;
+            animation: goldRedFlame 1.8s ease-in-out infinite alternate;
         }
 
-        .gold-contour-word {
-            height: 1.35em;
-            width: auto;
-            overflow: visible;
-            font-family: 'Segoe UI', Roboto, Arial, sans-serif;
-            font-size: 16px;
-            font-weight: 700;
-            letter-spacing: 0.3px;
-        }
-
-        .gold-base-text {
-            fill: #ffc800;
-        }
-
-        .gold-stroke-text tspan {
-            fill: transparent;
-            stroke: #ffffff;
-            stroke-width: 0.95px;
-            stroke-linecap: round;
-            stroke-linejoin: round;
-            filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.95));
-            stroke-dasharray: 28 140;
-            stroke-dashoffset: 28;
-            animation: drawGoldContour 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-            animation-delay: calc(var(--i) * 0.18s);
-        }
-
-        @keyframes drawGoldContour {
+        @keyframes goldRedFlame {
             0% {
-                stroke-dashoffset: 28;
-                opacity: 0;
+                text-shadow:
+                    0 -2px 4px #ff2a00,
+                    0 -5px 10px #ff0000,
+                    -2px -8px 14px #cc0000,
+                    2px -11px 18px rgba(255, 20, 20, 0.85);
             }
-            5% {
-                opacity: 1;
+            33% {
+                text-shadow:
+                    1px -3px 5px #ff3b00,
+                    -1px -7px 12px #ff0000,
+                    2px -10px 16px #b80000,
+                    -1px -14px 20px rgba(255, 0, 0, 0.9);
             }
-            27% {
-                opacity: 1;
+            66% {
+                text-shadow:
+                    -1px -2px 4px #ff1e00,
+                    1px -6px 11px #e60000,
+                    -2px -9px 15px #ff1414,
+                    1px -12px 19px rgba(200, 0, 0, 0.85);
             }
-            33%, 100% {
-                stroke-dashoffset: -120;
-                opacity: 0;
+            100% {
+                text-shadow:
+                    0 -4px 6px #ff2a00,
+                    0 -8px 13px #ff0000,
+                    1px -11px 17px #cc0000,
+                    -2px -15px 22px rgba(255, 20, 20, 0.95);
             }
         }
 
@@ -1837,10 +1824,17 @@
             document.getElementById("collectionTab").classList.remove("active");
             document.getElementById("statsTab").classList.remove("active");
 
+            // НОВОЕ: принудительно закрываем открытую модалку описания предмета
+            if (typeof window.closeItemDescription === "function") {
+                window.closeItemDescription();
+            }
+            const dm = document.getElementById("descModal");
+            if (dm) dm.style.setProperty("display", "none", "important");
+
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки с конфетти-сердечками ====================
+        // ==================== НОВОЕ: Хлопушки с конфетти-сердечками (крупные, долгие ~8с) ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
@@ -1856,42 +1850,44 @@
             ctx.clearRect(0, 0, W, H);
 
             const particles = [];
-            const TOTAL = 100; // ~100 частиц (90–120 по ТЗ)
+            const TOTAL = 180;
             const HALF = Math.floor(TOTAL / 2);
+            const now0 = performance.now();
 
             function spawnBurst(originX, originY, targetX, targetY, count) {
                 for (let i = 0; i < count; i++) {
-                    // Угол в сторону центра с разбросом
                     const baseAngle = Math.atan2(targetY - originY, targetX - originX);
-                    const spread = (Math.random() - 0.5) * Math.PI * 0.7;
+                    const spread = (Math.random() - 0.5) * Math.PI * 0.75;
                     const angle = baseAngle + spread;
-                    const speed = 11 + Math.random() * 9;
+                    const speed = 16 + Math.random() * 12;
 
                     particles.push({
                         x: originX,
                         y: originY,
                         vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed - 3,
-                        size: 7 + Math.random() * 7,
+                        vy: Math.sin(angle) * speed,
+                        size: 14 + Math.random() * 12, // 14..26 px
                         rotation: Math.random() * Math.PI * 2,
-                        rotSpeed: (Math.random() - 0.5) * 0.35,
-                        swayAmp: 1.5 + Math.random() * 2.5,
+                        rotSpeed: (Math.random() - 0.5) * 0.25,
+                        swayAmp: 2.5 + Math.random() * 3.5,
                         swayPhase: Math.random() * Math.PI * 2,
-                        swaySpeed: 0.06 + Math.random() * 0.05,
-                        life: 1,
-                        decay: 0.006 + Math.random() * 0.005,
+                        swaySpeed: 0.04 + Math.random() * 0.04,
+                        bornAt: now0,
                         color: colorHex
                     });
                 }
             }
 
-            // Две хлопушки: снизу-слева и снизу-справа, в сторону центра
-            spawnBurst(0, H, W * 0.5, H * 0.45, HALF);
-            spawnBurst(W, H, W * 0.5, H * 0.45, TOTAL - HALF);
+            // Две хлопушки: снизу-слева и снизу-справа, в сторону верхнего центра
+            spawnBurst(0, H, W * 0.5, H * 0.25, HALF);
+            spawnBurst(W, H, W * 0.5, H * 0.25, TOTAL - HALF);
 
-            const gravity = 0.32;
+            const gravity = 0.06;       // очень низкая гравитация — долгое планирование
+            const airDrag = 0.985;      // сильное сопротивление воздуха
+            const DURATION = 8000;      // ~8 секунд общая длительность
+            const FADE_START = 6500;    // затухание только в последние 1.5 с
             let rafId = null;
-            let startTime = performance.now();
+            const startTime = performance.now();
 
             function drawHeart(ctx, x, y, size, rotation, alpha, color) {
                 ctx.save();
@@ -1901,13 +1897,15 @@
                 ctx.fillStyle = color;
                 ctx.beginPath();
                 const s = size;
-                // Кривая Безье в форме сердечка
                 ctx.moveTo(0, s * 0.35);
                 ctx.bezierCurveTo(s * 0.1, -s * 0.1, s * 0.55, -s * 0.1, s * 0.55, s * 0.22);
                 ctx.bezierCurveTo(s * 0.55, s * 0.5, s * 0.12, s * 0.7, 0, s * 0.95);
                 ctx.bezierCurveTo(-s * 0.12, s * 0.7, -s * 0.55, s * 0.5, -s * 0.55, s * 0.22);
                 ctx.bezierCurveTo(-s * 0.55, -s * 0.1, -s * 0.1, -s * 0.1, 0, s * 0.35);
                 ctx.closePath();
+                // Лёгкий внутренний блик/тень для объёма
+                ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+                ctx.shadowBlur = 3;
                 ctx.fill();
                 ctx.restore();
             }
@@ -1919,26 +1917,33 @@
                 let aliveCount = 0;
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
-                    if (p.life <= 0) continue;
-                    aliveCount++;
 
-                    // Физика
+                    // Физика: низкая гравитация + сопротивление воздуха
                     p.vy += gravity;
-                    p.vx *= 0.992;
-                    p.vy *= 0.992;
+                    p.vx *= airDrag;
+                    p.vy *= airDrag;
 
-                    // Покачивание
-                    const sway = Math.sin((elapsed * 0.001) * p.swaySpeed * 60 + p.swayPhase) * p.swayAmp * 0.15;
+                    // Горизонтальное покачивание по синусоиде
+                    const sway = Math.sin((now - p.bornAt) * 0.001 * p.swaySpeed * 60 + p.swayPhase) * p.swayAmp * 0.2;
 
                     p.x += p.vx + sway;
                     p.y += p.vy;
                     p.rotation += p.rotSpeed;
-                    p.life -= p.decay;
 
-                    drawHeart(ctx, p.x, p.y, p.size, p.rotation, Math.max(0, p.life), p.color);
+                    // Alpha = 1 первые 6.5 с, плавное затухание в последние 1.5 с
+                    let alpha = 1;
+                    if (elapsed > FADE_START) {
+                        const fadeProg = (elapsed - FADE_START) / (DURATION - FADE_START);
+                        alpha = Math.max(0, 1 - fadeProg);
+                    }
+
+                    if (alpha > 0) {
+                        aliveCount++;
+                        drawHeart(ctx, p.x, p.y, p.size, p.rotation, alpha, p.color);
+                    }
                 }
 
-                if (aliveCount > 0 && elapsed < 6000) {
+                if (aliveCount > 0 && elapsed < DURATION) {
                     rafId = requestAnimationFrame(tick);
                 } else {
                     ctx.clearRect(0, 0, W, H);
@@ -2116,6 +2121,15 @@
             const rankUpgraded = !isNew && (oldRank.key !== newRank.key);
             isRankUpScreen = rankUpgraded;
 
+            // НОВОЕ: принудительно закрываем модалку, если это новый предмет или повышение ранга
+            if (isNew || rankUpgraded) {
+                if (typeof window.closeItemDescription === "function") {
+                    window.closeItemDescription();
+                }
+                const dm = document.getElementById("descModal");
+                if (dm) dm.style.setProperty("display", "none", "important");
+            }
+
             await startSpin(won, isNew || rankUpgraded);
             
             // Умный звуковой движок при финише крутки барабана
@@ -2195,9 +2209,12 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    // НОВОЕ: повышение ранга — хлопушки и белая плашка
+                    // НОВОЕ: повышение ранга — хлопушки и белая плашка с цветным названием ранга
                     fireRankHeartConfetti(newRank.color);
-                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    const rankShadowOnWhite = (newRank.key === 'silver' || newRank.key === 'gold')
+                        ? 'text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);'
+                        : '';
+                    verdictBlock.innerHTML = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: <span style="color: ${newRank.color} !important; ${rankShadowOnWhite}">${newRank.name.toUpperCase()}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = "display: block !important; background: #ffffff !important; color: #000000 !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
@@ -2360,8 +2377,8 @@
                         }
                         infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                     } else if (rankInfo.key === "gold") {
-                        // Золото: бегущая светящаяся белая SVG-обводка (без звёздочек)
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="svg-gold-wrapper"><svg class="gold-contour-word" viewBox="0 0 64 20"><text x="0" y="15" class="gold-base-text">Золото</text><text x="0" y="15" class="gold-stroke-text"><tspan style="--i: 0">З</tspan><tspan style="--i: 1">о</tspan><tspan style="--i: 2">л</tspan><tspan style="--i: 3">о</tspan><tspan style="--i: 4">т</tspan><tspan style="--i: 5">о</tspan></text></svg></span>`;
+                        // Золото: бесконечное пламя красного огня вокруг слова
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <strong class="rank-gold-fire" style="color: #ffc800 !important;">${rankInfo.name}</strong>`;
                     }
                 }
             }
@@ -2709,6 +2726,15 @@
             const newRank = getItemRank(won, currentDuplicates + 1);
             const rankUpgraded = !isNew && (oldRank.key !== newRank.key);
             isRankUpScreen = rankUpgraded;
+
+            // НОВОЕ: принудительно закрываем модалку, если это новый предмет или повышение ранга
+            if (isNew || rankUpgraded) {
+                if (typeof window.closeItemDescription === "function") {
+                    window.closeItemDescription();
+                }
+                const dm = document.getElementById("descModal");
+                if (dm) dm.style.setProperty("display", "none", "important");
+            }
             
             await startSpin(won, isNew || rankUpgraded);
             
@@ -2783,9 +2809,12 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    // НОВОЕ: повышение ранга — хлопушки и белая плашка
+                    // НОВОЕ: повышение ранга — хлопушки и белая плашка с цветным названием ранга
                     fireRankHeartConfetti(newRank.color);
-                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    const rankShadowOnWhite = (newRank.key === 'silver' || newRank.key === 'gold')
+                        ? 'text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);'
+                        : '';
+                    verdictBlock.innerHTML = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: <span style="color: ${newRank.color} !important; ${rankShadowOnWhite}">${newRank.name.toUpperCase()}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = "display: block !important; background: #ffffff !important; color: #000000 !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
