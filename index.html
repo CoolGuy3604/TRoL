@@ -1024,18 +1024,66 @@
             }
         }
 
-        /* НОВОЕ: Обёртка для живого контурного огня на слове «Золото» и холст огня */
-        .gold-fire-wrap {
+        /* НОВОЕ: Живое красное пламя на ветру с дымком для ранга «Золото» (SVG-фильтр) */
+        .gold-flame-container {
             position: relative;
             display: inline-block;
+            font-weight: bold;
         }
 
-        #goldFireCanvas {
+        /* Основной чёткий текст слова «Золото» строго на своём родном месте */
+        .gold-front-text {
+            position: relative;
+            z-index: 3;
+            color: #ffc800 !important;
+            font-weight: bold;
+        }
+
+        /* Слой живого красного огня, повторяющий контур букв и колышущийся на ветру */
+        .gold-flame-layer {
             position: absolute;
-            left: -12px;
-            bottom: -2px;
+            left: 0;
+            top: -4px;
+            z-index: 2;
+            color: #ff2200;
+            font-weight: bold;
             pointer-events: none;
-            z-index: 5;
+            user-select: none;
+            filter: url(#goldFireTurbulenceFilter);
+            text-shadow:
+                0 -2px 3px #ff4500,
+                0 -5px 7px #ff0000,
+                2px -8px 10px #b30000;
+            transform-origin: bottom center;
+            transform: scaleY(1.22) skewX(-5deg);
+            animation: flameWindSway 2.4s ease-in-out infinite alternate;
+        }
+
+        /* Лёгкий тёмно-алый/дымчатый шлейф, поднимающийся над пламенем по ветру */
+        .gold-smoke-layer {
+            position: absolute;
+            left: 2px;
+            top: -9px;
+            z-index: 1;
+            color: rgba(120, 20, 20, 0.55);
+            font-weight: bold;
+            pointer-events: none;
+            user-select: none;
+            filter: url(#goldFireTurbulenceFilter) blur(2.2px);
+            transform-origin: bottom center;
+            transform: scaleY(1.45) skewX(-10deg);
+            animation: smokeWindDrift 3.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes flameWindSway {
+            0%   { transform: scaleY(1.18) skewX(-3deg) translateY(0px); opacity: 0.92; }
+            50%  { transform: scaleY(1.28) skewX(-8deg) translateY(-1px); opacity: 1; }
+            100% { transform: scaleY(1.20) skewX(-4deg) translateY(-0.5px); opacity: 0.95; }
+        }
+
+        @keyframes smokeWindDrift {
+            0%   { transform: scaleY(1.38) skewX(-7deg) translate(1px, -1px); opacity: 0.45; }
+            100% { transform: scaleY(1.55) skewX(-14deg) translate(4px, -3px); opacity: 0.7; }
         }
 
         /* Базовый контейнер карточки */
@@ -1205,6 +1253,21 @@
 
     <!-- НОВОЕ: Изолированный Canvas-слой для хлопушек с конфетти-сердечками -->
     <canvas id="rankConfettiCanvas" style="position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; pointer-events: none !important; z-index: 9999999 !important; display: none;"></canvas>
+
+    <!-- НОВОЕ: Глобальный скрытый SVG с фильтром турбулентности для огня на слове «Золото» -->
+    <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
+        <defs>
+            <filter id="goldFireTurbulenceFilter" x="-35%" y="-65%" width="170%" height="190%">
+                <feTurbulence id="goldFireTurb" type="fractalNoise" baseFrequency="0.035 0.08" numOctaves="3" seed="2" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" xChannelSelector="R" yChannelSelector="G" result="displaced" />
+                <feGaussianBlur in="displaced" stdDeviation="1.1" result="blurredFlame" />
+                <feMerge>
+                    <feMergeNode in="blurredFlame" />
+                    <feMergeNode in="displaced" />
+                </feMerge>
+            </filter>
+        </defs>
+    </svg>
 
     <script type="module">
         // ==================== ПОДКЛЮЧЕНИЕ FIREBASE ====================
@@ -1419,9 +1482,9 @@
         let spinTextInterval = null;
         let isRankUpScreen = false;
 
-        // НОВОЕ: переменные для контроля анимаций хлопушек и огня
+        // НОВОЕ: переменные для контроля анимаций хлопушек и SVG-турбулентности огня
         let confettiRafId = null;
-        let goldFireRafId = null;
+        let goldTurbulenceRafId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1812,7 +1875,7 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки с 400 сердечками, 11 сек, 120+ FPS ====================
+        // ==================== НОВОЕ: Хлопушки с 400 сердечками, 14 сек, без вылета за экран ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
@@ -1861,39 +1924,49 @@
             hctx.ellipse(cx - hs * 0.25, cy - hs * 0.08, hs * 0.16, hs * 0.24, -0.5, 0, Math.PI * 2);
             hctx.fill();
 
-            // --- ЧАСТИЦЫ: 400 сердечек (по 200 с каждой стороны) ---
+            // --- ЧАСТИЦЫ: 400 сердечек (по 200 с каждой стороны), без вылета за края экрана ---
             const TOTAL = 400;
             const HALF = Math.floor(TOTAL / 2);
             const particles = [];
 
-            function spawnBurst(originX, originY, targetX, targetY, count) {
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+
+            function spawnBurst(originX, originY, isLeft, count) {
                 for (let i = 0; i < count; i++) {
-                    const baseAngle = Math.atan2(targetY - originY, targetX - originX);
-                    const spread = (Math.random() - 0.5) * Math.PI * 0.75;
-                    const angle = baseAngle + spread;
-                    const speed = (14 + Math.random() * 12) / 16.67;
+                    // Целевая точка раскрытия — строго внутри экрана
+                    const targetX = W * 0.05 + Math.random() * (W * 0.9);     // 5%..95% ширины
+                    const apexY   = H * 0.06 + Math.random() * (H * 0.36);    // 6%..42% высоты
+
+                    // Целевое время полёта в фазе 2 (13 секунд)
+                    const fallDuration = 13000;
 
                     particles.push({
-                        x: originX,
-                        y: originY,
-                        vx: Math.cos(angle) * speed,
-                        vy: Math.sin(angle) * speed,
+                        startX: originX,
+                        startY: originY,
+                        targetX: targetX,
+                        apexY: apexY,
                         size: 14 + Math.random() * 12, // 14..26 px
                         rotation: Math.random() * Math.PI * 2,
                         rotSpeed: (Math.random() - 0.5) * 0.002,
-                        swayAmp: 12 + Math.random() * 18,
+                        swayAmp: 14 + Math.random() * 22,
                         swayPhase: Math.random() * Math.PI * 2,
-                        swayFreq: 0.002 + Math.random() * 0.0015
+                        swayFreq: 0.0018 + Math.random() * 0.0014,
+                        fallDuration: fallDuration,
+                        fallEndY: H + 40,
+                        isLeft: isLeft
                     });
                 }
             }
 
-            // Две хлопушки: снизу-слева и снизу-справа, в сторону верхней части экрана (по всей ширине)
-            spawnBurst(0, H, W * 0.5, H * 0.1, HALF);
-            spawnBurst(W, H, W * 0.5, H * 0.1, TOTAL - HALF);
+            // Две хлопушки: снизу-слева и снизу-справа
+            spawnBurst(0, H, true, HALF);
+            spawnBurst(W, H, false, TOTAL - HALF);
 
-            const DURATION = 11000;      // ~11 секунд: 1 с залп + 10 с медленное падение
-            const FADE_START = 9500;     // затухание только в последние 1.5 с
+            const SHOOT_DURATION = 1000;
+            const FADE_START = 12200;
+            const DURATION = 14000;
             const startTime = performance.now();
 
             function drawHeartSprite(p) {
@@ -1908,8 +1981,6 @@
                 const elapsed = now - startTime;
                 ctx.clearRect(0, 0, W, H);
 
-                const boostPhase = elapsed < 1000;
-
                 let aliveCount = 0;
                 let alpha = 1;
                 if (elapsed > FADE_START) {
@@ -1919,19 +1990,24 @@
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
 
-                    if (boostPhase) {
-                        p.vy += 0.00035 * 16;
+                    if (elapsed < SHOOT_DURATION) {
+                        // Фаза 1: выстрел с easeOutCubic от стартового угла к точке раскрытия
+                        const t = elapsed / SHOOT_DURATION;
+                        const e = easeOutCubic(t);
+                        p.x = p.startX + (p.targetX - p.startX) * e;
+                        p.y = p.startY + (p.apexY - p.startY) * e;
+                    } else if (elapsed < DURATION) {
+                        // Фаза 2: медленное падение 13 секунд от apexY до H+40
+                        const fallT = (elapsed - SHOOT_DURATION) / p.fallDuration;
+                        const clamped = Math.min(1, Math.max(0, fallT));
+                        const sway = Math.sin(elapsed * 0.001 * p.swayFreq * 60 + p.swayPhase) * p.swayAmp * 0.5;
+
+                        p.x = p.targetX + sway;
+                        p.y = p.apexY + (p.fallEndY - p.apexY) * clamped;
                     } else {
-                        p.vy += 0.00018 * 16;
-                        p.vx *= 0.9975;
-                        p.vy *= 0.9975;
+                        // Время вышло — за пределы экрана уже не рисуем
+                        continue;
                     }
-
-                    p.x += p.vx * 16;
-                    p.y += p.vy * 16;
-
-                    const sway = Math.sin(elapsed * p.swayFreq + p.swayPhase) * p.swayAmp * 0.02;
-                    p.x += sway;
 
                     p.rotation += p.rotSpeed * 16;
 
@@ -1955,195 +2031,29 @@
             confettiRafId = requestAnimationFrame(tick);
         }
 
-        // ==================== НОВОЕ: Живой огонь строго по контуру букв «Золото» ====================
-        function stopGoldContourFire() {
-            if (goldFireRafId) {
-                cancelAnimationFrame(goldFireRafId);
-                goldFireRafId = null;
+        // ==================== НОВОЕ: Живое красное пламя (SVG-фильтр турбулентности) ====================
+        function stopGoldTurbulenceLoop() {
+            if (goldTurbulenceRafId) {
+                cancelAnimationFrame(goldTurbulenceRafId);
+                goldTurbulenceRafId = null;
             }
         }
 
-        function startGoldContourFire() {
-            stopGoldContourFire();
+        function startGoldTurbulenceLoop() {
+            stopGoldTurbulenceLoop();
+            const turbEl = document.getElementById("goldFireTurb");
+            if (!turbEl) return;
 
-            const wordEl = document.getElementById("goldRankWord");
-            const canvas = document.getElementById("goldFireCanvas");
-            if (!wordEl || !canvas) return;
-
-            const ctx = canvas.getContext("2d");
-            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-
-            const wordRect = wordEl.getBoundingClientRect();
-            const cs = getComputedStyle(wordEl);
-            const fontPx = parseFloat(cs.fontSize) || 16;
-            const fontWeight = cs.fontWeight || "700";
-            const fontFamily = cs.fontFamily || "'Segoe UI', Roboto, Arial, sans-serif";
-
-            // Размеры canvas = слово + отступы для пламени
-            const cssW = Math.ceil(wordRect.width) + 24;
-            const cssH = Math.ceil(wordRect.height) + 24;
-            canvas.width = Math.floor(cssW * dpr);
-            canvas.height = Math.floor(cssH * dpr);
-            canvas.style.width = cssW + "px";
-            canvas.style.height = cssH + "px";
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-            ctx.clearRect(0, 0, cssW, cssH);
-
-            // --- ПОИСК КОНТУРА БУКВ ---
-            // Отрисовываем «Золото» на offscreen-canvas в тех же координатах, что и слово на экране
-            const off = document.createElement("canvas");
-            off.width = Math.floor(cssW * dpr);
-            off.height = Math.floor(cssH * dpr);
-            const octx = off.getContext("2d");
-            octx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            const baseX = 12;
-            const baseY = 12 + Math.ceil(wordRect.height) * 0.82;
-            octx.font = `${fontWeight} ${fontPx}px ${fontFamily}`;
-            octx.textBaseline = "alphabetic";
-            octx.fillStyle = "#ffffff";
-            octx.fillText("Золото", baseX, baseY);
-
-            // Считываем пиксели и находим граничные (контурные) пиксели букв
-            const imgData = octx.getImageData(0, 0, off.width, off.height);
-            const data = imgData.data;
-            const W_off = off.width;
-            const H_off = off.height;
-
-            const contourPoints = [];
-            const step = 1; // пиксели
-            const alphaAt = (x, y) => data[(y * W_off + x) * 4 + 3] || 0;
-
-            for (let y = 1; y < H_off - 1; y += step) {
-                for (let x = 1; x < W_off - 1; x += step) {
-                    const a = alphaAt(x, y);
-                    if (a > 128) {
-                        // Проверяем, есть ли рядом пустой сосед (граничный пиксель)
-                        const isEmptyNeighbor =
-                            alphaAt(x - 1, y) < 64 ||
-                            alphaAt(x + 1, y) < 64 ||
-                            alphaAt(x, y - 1) < 64 ||
-                            alphaAt(x, y + 1) < 64;
-                        if (isEmptyNeighbor) {
-                            // Переводим в CSS-координаты для основного canvas
-                            contourPoints.push({ x: x / dpr, y: y / dpr });
-                        }
-                    }
-                }
+            const startTime = performance.now();
+            function tick(now) {
+                const t = (now - startTime) * 0.001; // секунды
+                // Мягкая синусоида для baseFrequency: плавно дышит и колышется
+                const fx = 0.035 + Math.sin(t * 1.6) * 0.010;
+                const fy = 0.080 + Math.cos(t * 2.1) * 0.020;
+                turbEl.setAttribute("baseFrequency", `${fx.toFixed(4)} ${fy.toFixed(4)}`);
+                goldTurbulenceRafId = requestAnimationFrame(tick);
             }
-
-            // Если контур не найден (на всякий случай) — выходим
-            if (contourPoints.length === 0) return;
-
-            // --- ЧАСТИЦЫ ПЛАМЕНИ И КРОМКА ЖАРА ---
-            const flameParticles = [];
-            const MAX_PARTICLES = 520;
-
-            function spawnParticle() {
-                const p = contourPoints[(Math.random() * contourPoints.length) | 0];
-                return {
-                    x: p.x,
-                    y: p.y,
-                    vx: (Math.random() - 0.5) * 0.35,
-                    vy: -(0.9 + Math.random() * 1.3),
-                    size: 2.2 + Math.random() * 2.6,
-                    life: 1,
-                    decay: 0.03 + Math.random() * 0.025,
-                    swayPhase: Math.random() * Math.PI * 2,
-                    swaySpeed: 0.06 + Math.random() * 0.07,
-                    wobble: (Math.random() - 0.5) * 0.8
-                };
-            }
-
-            function drawFlameParticle(p) {
-                const life = p.life;
-                // Градиент от оранжево-красного ядра к тёмно-красному кончику
-                let r, g, b, a;
-                if (life > 0.7) {
-                    const t = (life - 0.7) / 0.3;
-                    r = 255;
-                    g = Math.floor(69 * t + 40);
-                    b = 0;
-                    a = 0.9;
-                } else if (life > 0.35) {
-                    const t = (life - 0.35) / 0.35;
-                    r = Math.floor(255 * t + 255 * (1 - t));
-                    g = Math.floor(69 * t + 0 * (1 - t));
-                    b = 0;
-                    a = 0.65 + 0.25 * t;
-                } else {
-                    const t = life / 0.35;
-                    r = Math.floor(153 * (1 - t) + 255 * t);
-                    g = 0;
-                    b = 0;
-                    a = 0.65 * t;
-                }
-
-                const width = p.size * (0.35 + life * 0.85);
-                const height = p.size * (1.4 + life * 2.2);
-
-                ctx.globalAlpha = a;
-                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-                ctx.beginPath();
-                // Язычок огня: заострённый кверху
-                ctx.moveTo(p.x - width / 2, p.y);
-                ctx.quadraticCurveTo(p.x - width * 0.55, p.y - height * 0.45, p.x, p.y - height);
-                ctx.quadraticCurveTo(p.x + width * 0.55, p.y - height * 0.45, p.x + width / 2, p.y);
-                ctx.quadraticCurveTo(p.x, p.y + height * 0.18, p.x - width / 2, p.y);
-                ctx.closePath();
-                ctx.fill();
-            }
-
-            // Предзаполним частицы, чтобы огонь сразу был живым
-            for (let i = 0; i < 160; i++) {
-                const p = spawnParticle();
-                p.y -= Math.random() * 10;
-                p.life = 0.3 + Math.random() * 0.7;
-                flameParticles.push(p);
-            }
-
-            // --- ПУЛЬСИРУЮЩАЯ КРОМКА ЖАРА (едва заметный контурный огонь вдоль букв) ---
-            let pulsePhase = 0;
-
-            function tick() {
-                ctx.clearRect(0, 0, cssW, cssH);
-
-                // Спавним 18–25 новых частиц каждый кадр
-                const spawnCount = 18 + ((Math.random() * 8) | 0);
-                for (let i = 0; i < spawnCount && flameParticles.length < MAX_PARTICLES; i++) {
-                    flameParticles.push(spawnParticle());
-                }
-
-                // Обновляем и рисуем частицы пламени
-                for (let i = flameParticles.length - 1; i >= 0; i--) {
-                    const p = flameParticles[i];
-                    p.life -= p.decay;
-                    if (p.life <= 0) {
-                        flameParticles.splice(i, 1);
-                        continue;
-                    }
-                    const sway = Math.sin(p.life * 22 + p.swayPhase) * 0.5 + p.wobble * 0.15;
-                    p.x += p.vx + sway;
-                    p.y += p.vy;
-                    drawFlameParticle(p);
-                }
-
-                // Пульсирующая красно-оранжевая кромка жара вдоль контура букв
-                pulsePhase += 0.09;
-                const pulse = 0.35 + (Math.sin(pulsePhase) * 0.5 + 0.5) * 0.3; // 0.35..0.65
-
-                ctx.globalAlpha = pulse;
-                ctx.fillStyle = "rgb(255, 90, 30)";
-                for (let i = 0; i < contourPoints.length; i += 3) {
-                    const cp = contourPoints[i];
-                    ctx.fillRect(cp.x - 0.6, cp.y - 0.6, 1.3, 1.3);
-                }
-
-                ctx.globalAlpha = 1;
-                goldFireRafId = requestAnimationFrame(tick);
-            }
-
-            goldFireRafId = requestAnimationFrame(tick);
+            goldTurbulenceRafId = requestAnimationFrame(tick);
         }
 
         async function startSpin(finalItem, shouldSwitchToCase = false) {
@@ -2484,8 +2394,8 @@
         function openItemDescription(id) {
             console.log("🟢 Вызов модалки для ID:", id);
 
-            // НОВОЕ: останавливаем анимацию огня при открытии другого предмета
-            stopGoldContourFire();
+            // НОВОЕ: останавливаем анимацию турбулентности огня при открытии другого предмета
+            stopGoldTurbulenceLoop();
             
             const item = ITEMS.find(i => i.id === id);
             if (!item) {
@@ -2571,9 +2481,9 @@
                         }
                         infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                     } else if (rankInfo.key === "gold") {
-                        // Золото: родная HTML-структура + живой огонь строго по контуру букв
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="gold-fire-wrap"><strong id="goldRankWord" style="color: #ffc800 !important;">${rankInfo.name}</strong><canvas id="goldFireCanvas"></canvas></span>`;
-                        startGoldContourFire();
+                        // Золото: родная HTML-структура + живое пламя на ветру с дымком (SVG-фильтр)
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="gold-flame-container"><span class="gold-smoke-layer" aria-hidden="true">Золото</span><span class="gold-flame-layer" aria-hidden="true">Золото</span><strong class="gold-front-text">Золото</strong></span>`;
+                        startGoldTurbulenceLoop();
                     }
                 }
             }
@@ -2587,7 +2497,7 @@
         }
 
         function closeItemDescription() {
-            stopGoldContourFire();
+            stopGoldTurbulenceLoop();
             const modal = document.getElementById("descModal");
             modal.style.setProperty("display", "none", "important");
             console.log("❌ Модалка закрыта");
