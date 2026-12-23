@@ -896,7 +896,7 @@
         /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
         .card-rank-medal {
             position: absolute !important;
-            top: 12px !important;
+            top: 11px !important;
             left: 3px !important;
             font-size: 1.15rem !important;
             line-height: 1 !important;
@@ -1024,44 +1024,21 @@
             }
         }
 
-        /* НОВОЕ: Бесконечное пламя красного огня для ранга «Золото» */
-        .rank-gold-fire {
+        /* НОВОЕ: Обёртка для живого огня на слове «Золото» и холст огня */
+        .gold-fire-wrap {
             position: relative;
             display: inline-block;
-            color: #ffc800 !important;
-            font-weight: bold;
-            animation: goldRedFlame 1.8s ease-in-out infinite alternate;
         }
 
-        @keyframes goldRedFlame {
-            0% {
-                text-shadow:
-                    0 -2px 4px #ff2a00,
-                    0 -5px 10px #ff0000,
-                    -2px -8px 14px #cc0000,
-                    2px -11px 18px rgba(255, 20, 20, 0.85);
-            }
-            33% {
-                text-shadow:
-                    1px -3px 5px #ff3b00,
-                    -1px -7px 12px #ff0000,
-                    2px -10px 16px #b80000,
-                    -1px -14px 20px rgba(255, 0, 0, 0.9);
-            }
-            66% {
-                text-shadow:
-                    -1px -2px 4px #ff1e00,
-                    1px -6px 11px #e60000,
-                    -2px -9px 15px #ff1414,
-                    1px -12px 19px rgba(200, 0, 0, 0.85);
-            }
-            100% {
-                text-shadow:
-                    0 -4px 6px #ff2a00,
-                    0 -8px 13px #ff0000,
-                    1px -11px 17px #cc0000,
-                    -2px -15px 22px rgba(255, 20, 20, 0.95);
-            }
+        #goldFireCanvas {
+            position: absolute;
+            left: -14px;
+            bottom: -4px;
+            width: calc(100% + 28px);
+            height: 44px;
+            pointer-events: none;
+            z-index: 2;
+            mix-blend-mode: screen;
         }
 
         /* Базовый контейнер карточки */
@@ -1444,6 +1421,10 @@
         let isResultScreen = false;
         let spinTextInterval = null;
         let isRankUpScreen = false;
+
+        // НОВОЕ: переменные для контроля анимаций хлопушек и огня
+        let confettiRafId = null;
+        let goldFireRafId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1834,79 +1815,97 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки с конфетти-сердечками (крупные, долгие ~8с) ====================
+        // ==================== НОВОЕ: Хлопушки с конфетти-сердечками (60 FPS, спрайт) ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
+
+            // Отменяем предыдущую анимацию, если она ещё идёт
+            if (confettiRafId) {
+                cancelAnimationFrame(confettiRafId);
+                confettiRafId = null;
+            }
+
             const ctx = canvas.getContext("2d");
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
             const W = window.innerWidth;
             const H = window.innerHeight;
 
-            canvas.width = W * dpr;
-            canvas.height = H * dpr;
+            canvas.width = Math.floor(W * dpr);
+            canvas.height = Math.floor(H * dpr);
             canvas.style.display = "block";
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, W, H);
 
-            const particles = [];
-            const TOTAL = 180;
+            // --- ПРЕДРЕНДЕР СПРАЙТА СЕРДЕЧКА (48x48, offscreen canvas) ---
+            const SPRITE_SIZE = 48;
+            const heartSprite = document.createElement("canvas");
+            heartSprite.width = SPRITE_SIZE;
+            heartSprite.height = SPRITE_SIZE;
+            const hctx = heartSprite.getContext("2d");
+
+            // Рисуем сердечко в центре спрайта
+            const hs = SPRITE_SIZE * 0.42;
+            const cx = SPRITE_SIZE / 2;
+            const cy = SPRITE_SIZE / 2;
+
+            hctx.fillStyle = colorHex;
+            hctx.beginPath();
+            hctx.moveTo(cx, cy + hs * 0.35);
+            hctx.bezierCurveTo(cx + hs * 0.1, cy - hs * 0.1, cx + hs * 0.55, cy - hs * 0.1, cx + hs * 0.55, cy + hs * 0.22);
+            hctx.bezierCurveTo(cx + hs * 0.55, cy + hs * 0.5, cx + hs * 0.12, cy + hs * 0.7, cx, cy + hs * 0.95);
+            hctx.bezierCurveTo(cx - hs * 0.12, cy + hs * 0.7, cx - hs * 0.55, cy + hs * 0.5, cx - hs * 0.55, cy + hs * 0.22);
+            hctx.bezierCurveTo(cx - hs * 0.55, cy - hs * 0.1, cx - hs * 0.1, cy - hs * 0.1, cx, cy + hs * 0.35);
+            hctx.closePath();
+            hctx.fill();
+
+            // Лёгкий светлый блик в левой верхней доле сердца
+            hctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+            hctx.beginPath();
+            hctx.ellipse(cx - hs * 0.25, cy - hs * 0.08, hs * 0.16, hs * 0.24, -0.5, 0, Math.PI * 2);
+            hctx.fill();
+
+            // --- ЧАСТИЦЫ ---
+            const TOTAL = 150;
             const HALF = Math.floor(TOTAL / 2);
-            const now0 = performance.now();
+            const particles = [];
 
             function spawnBurst(originX, originY, targetX, targetY, count) {
                 for (let i = 0; i < count; i++) {
                     const baseAngle = Math.atan2(targetY - originY, targetX - originX);
-                    const spread = (Math.random() - 0.5) * Math.PI * 0.75;
+                    const spread = (Math.random() - 0.5) * Math.PI * 0.7;
                     const angle = baseAngle + spread;
-                    const speed = 16 + Math.random() * 12;
+                    const speed = (14 + Math.random() * 10) / 16.67; // px за миллисекунду (прим. 14..24 px/кадр при 60 FPS)
 
                     particles.push({
                         x: originX,
                         y: originY,
                         vx: Math.cos(angle) * speed,
                         vy: Math.sin(angle) * speed,
-                        size: 14 + Math.random() * 12, // 14..26 px
+                        size: 16 + Math.random() * 10, // 16..26 px
                         rotation: Math.random() * Math.PI * 2,
-                        rotSpeed: (Math.random() - 0.5) * 0.25,
-                        swayAmp: 2.5 + Math.random() * 3.5,
+                        rotSpeed: (Math.random() - 0.5) * 0.002, // рад/мс
+                        swayAmp: 12 + Math.random() * 16,        // px
                         swayPhase: Math.random() * Math.PI * 2,
-                        swaySpeed: 0.04 + Math.random() * 0.04,
-                        bornAt: now0,
-                        color: colorHex
+                        swayFreq: 0.002 + Math.random() * 0.0015, // рад/мс
+                        bornAt: 0
                     });
                 }
             }
 
             // Две хлопушки: снизу-слева и снизу-справа, в сторону верхнего центра
-            spawnBurst(0, H, W * 0.5, H * 0.25, HALF);
-            spawnBurst(W, H, W * 0.5, H * 0.25, TOTAL - HALF);
+            spawnBurst(0, H, W * 0.5, H * 0.2, HALF);
+            spawnBurst(W, H, W * 0.5, H * 0.2, TOTAL - HALF);
 
-            const gravity = 0.06;       // очень низкая гравитация — долгое планирование
-            const airDrag = 0.985;      // сильное сопротивление воздуха
-            const DURATION = 8000;      // ~8 секунд общая длительность
-            const FADE_START = 6500;    // затухание только в последние 1.5 с
-            let rafId = null;
+            const DURATION = 8000;
+            const FADE_START = 6500;
             const startTime = performance.now();
 
-            function drawHeart(ctx, x, y, size, rotation, alpha, color) {
+            function drawHeartSprite(p) {
                 ctx.save();
-                ctx.translate(x, y);
-                ctx.rotate(rotation);
-                ctx.globalAlpha = alpha;
-                ctx.fillStyle = color;
-                ctx.beginPath();
-                const s = size;
-                ctx.moveTo(0, s * 0.35);
-                ctx.bezierCurveTo(s * 0.1, -s * 0.1, s * 0.55, -s * 0.1, s * 0.55, s * 0.22);
-                ctx.bezierCurveTo(s * 0.55, s * 0.5, s * 0.12, s * 0.7, 0, s * 0.95);
-                ctx.bezierCurveTo(-s * 0.12, s * 0.7, -s * 0.55, s * 0.5, -s * 0.55, s * 0.22);
-                ctx.bezierCurveTo(-s * 0.55, -s * 0.1, -s * 0.1, -s * 0.1, 0, s * 0.35);
-                ctx.closePath();
-                // Лёгкий внутренний блик/тень для объёма
-                ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
-                ctx.shadowBlur = 3;
-                ctx.fill();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                ctx.drawImage(heartSprite, -p.size / 2, -p.size / 2, p.size, p.size);
                 ctx.restore();
             }
 
@@ -1914,45 +1913,225 @@
                 const elapsed = now - startTime;
                 ctx.clearRect(0, 0, W, H);
 
+                // В первые 1 с — мощный залп; потом — медленное планирование
+                const boostPhase = elapsed < 1000;
+
                 let aliveCount = 0;
+                let alpha = 1;
+                if (elapsed > FADE_START) {
+                    alpha = Math.max(0, 1 - (elapsed - FADE_START) / (DURATION - FADE_START));
+                }
+
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
 
-                    // Физика: низкая гравитация + сопротивление воздуха
-                    p.vy += gravity;
-                    p.vx *= airDrag;
-                    p.vy *= airDrag;
-
-                    // Горизонтальное покачивание по синусоиде
-                    const sway = Math.sin((now - p.bornAt) * 0.001 * p.swaySpeed * 60 + p.swayPhase) * p.swayAmp * 0.2;
-
-                    p.x += p.vx + sway;
-                    p.y += p.vy;
-                    p.rotation += p.rotSpeed;
-
-                    // Alpha = 1 первые 6.5 с, плавное затухание в последние 1.5 с
-                    let alpha = 1;
-                    if (elapsed > FADE_START) {
-                        const fadeProg = (elapsed - FADE_START) / (DURATION - FADE_START);
-                        alpha = Math.max(0, 1 - fadeProg);
+                    if (boostPhase) {
+                        // Взрывной этап: лёгкая гравитация, быстро поднимаются
+                        p.vy += 0.00035 * 16; // ~0.0056 px/мс²
+                    } else {
+                        // Медленное планирование: очень низкая гравитация, сопротивление
+                        p.vy += 0.00018 * 16;
+                        p.vx *= 0.9975;
+                        p.vy *= 0.9975;
                     }
+
+                    p.x += p.vx * 16;
+                    p.y += p.vy * 16;
+
+                    // Синусоидальное покачивание
+                    const sway = Math.sin(elapsed * p.swayFreq + p.swayPhase) * p.swayAmp * 0.02;
+                    p.x += sway;
+
+                    p.rotation += p.rotSpeed * 16;
 
                     if (alpha > 0) {
                         aliveCount++;
-                        drawHeart(ctx, p.x, p.y, p.size, p.rotation, alpha, p.color);
+                        ctx.globalAlpha = alpha;
+                        drawHeartSprite(p);
                     }
                 }
+                ctx.globalAlpha = 1;
 
                 if (aliveCount > 0 && elapsed < DURATION) {
-                    rafId = requestAnimationFrame(tick);
+                    confettiRafId = requestAnimationFrame(tick);
                 } else {
                     ctx.clearRect(0, 0, W, H);
                     canvas.style.display = "none";
-                    if (rafId) cancelAnimationFrame(rafId);
+                    confettiRafId = null;
                 }
             }
 
-            rafId = requestAnimationFrame(tick);
+            confettiRafId = requestAnimationFrame(tick);
+        }
+
+        // ==================== НОВОЕ: Настоящий живой огонь на слове «Золото» ====================
+        function stopGoldFireAnimation() {
+            if (goldFireRafId) {
+                cancelAnimationFrame(goldFireRafId);
+                goldFireRafId = null;
+            }
+        }
+
+        function startGoldFireAnimation() {
+            stopGoldFireAnimation();
+
+            const canvas = document.getElementById("goldFireCanvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+            const cssW = canvas.clientWidth || 110;
+            const cssH = canvas.clientHeight || 44;
+            canvas.width = Math.floor(cssW * dpr);
+            canvas.height = Math.floor(cssH * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.clearRect(0, 0, cssW, cssH);
+
+            // Частицы пламени
+            const flames = [];
+            const sparks = [];
+            const FLAME_COUNT = 48;
+            const SPARK_COUNT = 8;
+
+            function spawnFlame() {
+                return {
+                    x: Math.random() * cssW,
+                    y: cssH - 2 - Math.random() * 4,
+                    vy: -(0.35 + Math.random() * 0.55), // вверх px/кадр (60 FPS)
+                    vx: (Math.random() - 0.5) * 0.35,
+                    size: 5 + Math.random() * 7,
+                    life: 1,
+                    decay: 0.012 + Math.random() * 0.012,
+                    swayPhase: Math.random() * Math.PI * 2,
+                    swaySpeed: 0.06 + Math.random() * 0.08,
+                    spark: false
+                };
+            }
+            function spawnSpark() {
+                return {
+                    x: Math.random() * cssW,
+                    y: cssH - 8 - Math.random() * 10,
+                    vy: -(0.8 + Math.random() * 0.9),
+                    vx: (Math.random() - 0.5) * 0.6,
+                    size: 1 + Math.random() * 1.5,
+                    life: 1,
+                    decay: 0.022 + Math.random() * 0.018,
+                    swayPhase: Math.random() * Math.PI * 2,
+                    swaySpeed: 0.09 + Math.random() * 0.1,
+                    spark: true
+                };
+            }
+
+            for (let i = 0; i < FLAME_COUNT; i++) {
+                const f = spawnFlame();
+                f.y -= Math.random() * cssH * 0.7;
+                f.life = 0.3 + Math.random() * 0.7;
+                flames.push(f);
+            }
+            for (let i = 0; i < SPARK_COUNT; i++) {
+                const s = spawnSpark();
+                s.y -= Math.random() * cssH * 0.5;
+                s.life = 0.2 + Math.random() * 0.8;
+                sparks.push(s);
+            }
+
+            function drawFlame(p) {
+                const life = p.life;
+                // Цвет по высоте/жизни: у основания ярко-оранжево-красный, выше — алый, на кончике — тёмно-красный дымчатый
+                let r, g, b, a;
+                if (life > 0.65) {
+                    // Основание: ярко-оранжево-красный
+                    const t = (life - 0.65) / 0.35;
+                    r = 255;
+                    g = Math.floor(60 * t + 40);
+                    b = 0;
+                    a = 0.85;
+                } else if (life > 0.3) {
+                    // Средняя часть: насыщенный алый
+                    const t = (life - 0.3) / 0.35;
+                    r = Math.floor(235 * (1 - t) + 255 * t);
+                    g = Math.floor(15 * (1 - t) + 60 * t);
+                    b = Math.floor(15 * (1 - t));
+                    a = 0.65 + 0.2 * t;
+                } else {
+                    // Кончик: тёмно-красный, затухающий
+                    const t = life / 0.3;
+                    r = Math.floor(160 * (1 - t) + 235 * t);
+                    g = Math.floor(0 * (1 - t) + 15 * t);
+                    b = 0;
+                    a = 0.65 * t;
+                }
+
+                const width = p.size * (0.35 + life * 0.65);
+                const height = p.size * (1.3 + life * 1.6);
+
+                // Язычок пламени: сужается кверху (треугольник с округлым основанием)
+                ctx.globalAlpha = a;
+                ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+                ctx.beginPath();
+                ctx.moveTo(p.x - width / 2, p.y + height * 0.15);
+                ctx.quadraticCurveTo(p.x - width * 0.55, p.y - height * 0.4, p.x, p.y - height);
+                ctx.quadraticCurveTo(p.x + width * 0.55, p.y - height * 0.4, p.x + width / 2, p.y + height * 0.15);
+                ctx.quadraticCurveTo(p.x, p.y + height * 0.35, p.x - width / 2, p.y + height * 0.15);
+                ctx.closePath();
+                ctx.fill();
+
+                // Внутренняя более яркая сердцевина (жёлто-оранжевая) у основания
+                if (life > 0.55) {
+                    ctx.globalAlpha = a * 0.7;
+                    ctx.fillStyle = "rgb(255, 180, 60)";
+                    ctx.beginPath();
+                    ctx.moveTo(p.x - width * 0.22, p.y + height * 0.1);
+                    ctx.quadraticCurveTo(p.x, p.y - height * 0.45, p.x + width * 0.22, p.y + height * 0.1);
+                    ctx.closePath();
+                    ctx.fill();
+                }
+            }
+
+            function drawSpark(p) {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = "rgb(255, 60, 40)";
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            function tick() {
+                ctx.clearRect(0, 0, cssW, cssH);
+
+                // Обновляем и рисуем язычки пламени
+                for (let i = 0; i < flames.length; i++) {
+                    const p = flames[i];
+                    p.life -= p.decay;
+                    if (p.life <= 0) {
+                        const nf = spawnFlame();
+                        flames[i] = nf;
+                        continue;
+                    }
+                    p.x += p.vx + Math.sin(p.life * 30 + p.swayPhase) * 0.25;
+                    p.y += p.vy;
+                    // Слегка сужается по мере подъёма
+                    drawFlame(p);
+                }
+
+                // Обновляем и рисуем искры
+                for (let i = 0; i < sparks.length; i++) {
+                    const p = sparks[i];
+                    p.life -= p.decay;
+                    if (p.life <= 0) {
+                        sparks[i] = spawnSpark();
+                        continue;
+                    }
+                    p.x += p.vx + Math.sin(p.life * 25 + p.swayPhase) * 0.4;
+                    p.y += p.vy;
+                    drawSpark(p);
+                }
+
+                ctx.globalAlpha = 1;
+                goldFireRafId = requestAnimationFrame(tick);
+            }
+
+            goldFireRafId = requestAnimationFrame(tick);
         }
 
         async function startSpin(finalItem, shouldSwitchToCase = false) {
@@ -2292,6 +2471,9 @@
         // ==================== ФУНКЦИЯ openItemDescription ====================
         function openItemDescription(id) {
             console.log("🟢 Вызов модалки для ID:", id);
+
+            // НОВОЕ: останавливаем анимацию огня при открытии другого предмета
+            stopGoldFireAnimation();
             
             const item = ITEMS.find(i => i.id === id);
             if (!item) {
@@ -2377,8 +2559,9 @@
                         }
                         infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                     } else if (rankInfo.key === "gold") {
-                        // Золото: бесконечное пламя красного огня вокруг слова
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <strong class="rank-gold-fire" style="color: #ffc800 !important;">${rankInfo.name}</strong>`;
+                        // Золото: настоящий живой огонь на буквах
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="gold-fire-wrap"><strong style="color: #ffc800 !important; position: relative; z-index: 1;">${rankInfo.name}</strong><canvas id="goldFireCanvas" width="110" height="44"></canvas></span>`;
+                        startGoldFireAnimation();
                     }
                 }
             }
@@ -2392,6 +2575,7 @@
         }
 
         function closeItemDescription() {
+            stopGoldFireAnimation();
             const modal = document.getElementById("descModal");
             modal.style.setProperty("display", "none", "important");
             console.log("❌ Модалка закрыта");
