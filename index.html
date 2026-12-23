@@ -1024,68 +1024,6 @@
             }
         }
 
-        /* НОВОЕ: Живое красное пламя на ветру с дымком для ранга «Золото» (SVG-фильтр) */
-        .gold-flame-container {
-            position: relative;
-            display: inline-block;
-            font-weight: bold;
-        }
-
-        /* Основной чёткий текст слова «Золото» строго на своём родном месте */
-        .gold-front-text {
-            position: relative;
-            z-index: 3;
-            color: #ffc800 !important;
-            font-weight: bold;
-        }
-
-        /* Слой живого красного огня, повторяющий контур букв и колышущийся на ветру */
-        .gold-flame-layer {
-            position: absolute;
-            left: 0;
-            top: -4px;
-            z-index: 2;
-            color: #ff2200;
-            font-weight: bold;
-            pointer-events: none;
-            user-select: none;
-            filter: url(#goldFireTurbulenceFilter);
-            text-shadow:
-                0 -2px 3px #ff4500,
-                0 -5px 7px #ff0000,
-                2px -8px 10px #b30000;
-            transform-origin: bottom center;
-            transform: scaleY(1.22) skewX(-5deg);
-            animation: flameWindSway 2.4s ease-in-out infinite alternate;
-        }
-
-        /* Лёгкий тёмно-алый/дымчатый шлейф, поднимающийся над пламенем по ветру */
-        .gold-smoke-layer {
-            position: absolute;
-            left: 2px;
-            top: -9px;
-            z-index: 1;
-            color: rgba(120, 20, 20, 0.55);
-            font-weight: bold;
-            pointer-events: none;
-            user-select: none;
-            filter: url(#goldFireTurbulenceFilter) blur(2.2px);
-            transform-origin: bottom center;
-            transform: scaleY(1.45) skewX(-10deg);
-            animation: smokeWindDrift 3.2s ease-in-out infinite alternate;
-        }
-
-        @keyframes flameWindSway {
-            0%   { transform: scaleY(1.18) skewX(-3deg) translateY(0px); opacity: 0.92; }
-            50%  { transform: scaleY(1.28) skewX(-8deg) translateY(-1px); opacity: 1; }
-            100% { transform: scaleY(1.20) skewX(-4deg) translateY(-0.5px); opacity: 0.95; }
-        }
-
-        @keyframes smokeWindDrift {
-            0%   { transform: scaleY(1.38) skewX(-7deg) translate(1px, -1px); opacity: 0.45; }
-            100% { transform: scaleY(1.55) skewX(-14deg) translate(4px, -3px); opacity: 0.7; }
-        }
-
         /* Базовый контейнер карточки */
         .slot-item, .item-card {
             position: relative !important;
@@ -1253,21 +1191,6 @@
 
     <!-- НОВОЕ: Изолированный Canvas-слой для хлопушек с конфетти-сердечками -->
     <canvas id="rankConfettiCanvas" style="position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; pointer-events: none !important; z-index: 9999999 !important; display: none;"></canvas>
-
-    <!-- НОВОЕ: Глобальный скрытый SVG с фильтром турбулентности для огня на слове «Золото» -->
-    <svg width="0" height="0" style="position: absolute; pointer-events: none;" aria-hidden="true">
-        <defs>
-            <filter id="goldFireTurbulenceFilter" x="-35%" y="-65%" width="170%" height="190%">
-                <feTurbulence id="goldFireTurb" type="fractalNoise" baseFrequency="0.035 0.08" numOctaves="3" seed="2" result="noise" />
-                <feDisplacementMap in="SourceGraphic" in2="noise" scale="11" xChannelSelector="R" yChannelSelector="G" result="displaced" />
-                <feGaussianBlur in="displaced" stdDeviation="1.1" result="blurredFlame" />
-                <feMerge>
-                    <feMergeNode in="blurredFlame" />
-                    <feMergeNode in="displaced" />
-                </feMerge>
-            </filter>
-        </defs>
-    </svg>
 
     <script type="module">
         // ==================== ПОДКЛЮЧЕНИЕ FIREBASE ====================
@@ -1482,9 +1405,8 @@
         let spinTextInterval = null;
         let isRankUpScreen = false;
 
-        // НОВОЕ: переменные для контроля анимаций хлопушек и SVG-турбулентности огня
+        // НОВОЕ: переменная для контроля анимации хлопушек
         let confettiRafId = null;
-        let goldTurbulenceRafId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1875,7 +1797,7 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки с 400 сердечками, 14 сек, без вылета за экран ====================
+        // ==================== НОВОЕ: Хлопушки с 400 сердечками, 14 сек, широкий веер ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
@@ -1924,7 +1846,7 @@
             hctx.ellipse(cx - hs * 0.25, cy - hs * 0.08, hs * 0.16, hs * 0.24, -0.5, 0, Math.PI * 2);
             hctx.fill();
 
-            // --- ЧАСТИЦЫ: 400 сердечек (по 200 с каждой стороны), без вылета за края экрана ---
+            // --- ЧАСТИЦЫ: 400 сердечек (по 200 с каждой стороны), широкий естественный веер ---
             const TOTAL = 400;
             const HALF = Math.floor(TOTAL / 2);
             const particles = [];
@@ -1935,12 +1857,25 @@
 
             function spawnBurst(originX, originY, isLeft, count) {
                 for (let i = 0; i < count; i++) {
-                    // Целевая точка раскрытия — строго внутри экрана
-                    const targetX = W * 0.05 + Math.random() * (W * 0.9);     // 5%..95% ширины
-                    const apexY   = H * 0.06 + Math.random() * (H * 0.36);    // 6%..42% высоты
+                    // Широкий веер по всей ширине экрана
+                    // Из левого низа: 2%..92% ширины (плотнее слева/в центре + дальние искры вправо)
+                    // Из правого низа: 8%..98% ширины (симметрично)
+                    let targetXRand;
+                    if (isLeft) {
+                        targetXRand = 0.02 + Math.random() * 0.90; // 2%..92%
+                    } else {
+                        targetXRand = 0.08 + Math.random() * 0.90; // 8%..98%
+                    }
+                    const targetX = W * targetXRand;
 
-                    // Целевое время полёта в фазе 2 (13 секунд)
-                    const fallDuration = 13000;
+                    // Неравномерное распределение по высоте (3%..68%) через pow(rand, 0.75)
+                    const apexRand = Math.pow(Math.random(), 0.75);
+                    const apexY = H * 0.03 + apexRand * (H * 0.65);
+
+                    // Индивидуальные параметры для естественности
+                    const launchDuration = 550 + Math.random() * 800;      // 550..1350 мс
+                    const fallSpeed = 45 + Math.random() * 50;             // 45..95 px/s
+                    const swayAmp = 18 + Math.random() * 27;               // 18..45 px
 
                     particles.push({
                         startX: originX,
@@ -1950,11 +1885,11 @@
                         size: 14 + Math.random() * 12, // 14..26 px
                         rotation: Math.random() * Math.PI * 2,
                         rotSpeed: (Math.random() - 0.5) * 0.002,
-                        swayAmp: 14 + Math.random() * 22,
+                        swayAmp: swayAmp,
                         swayPhase: Math.random() * Math.PI * 2,
                         swayFreq: 0.0018 + Math.random() * 0.0014,
-                        fallDuration: fallDuration,
-                        fallEndY: H + 40,
+                        launchDuration: launchDuration,
+                        fallSpeed: fallSpeed,
                         isLeft: isLeft
                     });
                 }
@@ -1964,7 +1899,6 @@
             spawnBurst(0, H, true, HALF);
             spawnBurst(W, H, false, TOTAL - HALF);
 
-            const SHOOT_DURATION = 1000;
             const FADE_START = 12200;
             const DURATION = 14000;
             const startTime = performance.now();
@@ -1990,22 +1924,21 @@
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
 
-                    if (elapsed < SHOOT_DURATION) {
-                        // Фаза 1: выстрел с easeOutCubic от стартового угла к точке раскрытия
-                        const t = elapsed / SHOOT_DURATION;
+                    if (elapsed < p.launchDuration) {
+                        // Фаза 1: индивидуальный взлёт с easeOutCubic от стартовой точки к (targetX, apexY)
+                        const t = elapsed / p.launchDuration;
                         const e = easeOutCubic(t);
                         p.x = p.startX + (p.targetX - p.startX) * e;
                         p.y = p.startY + (p.apexY - p.startY) * e;
                     } else if (elapsed < DURATION) {
-                        // Фаза 2: медленное падение 13 секунд от apexY до H+40
-                        const fallT = (elapsed - SHOOT_DURATION) / p.fallDuration;
-                        const clamped = Math.min(1, Math.max(0, fallT));
+                        // Фаза 2: медленное падение с индивидуальной скоростью (px/s)
+                        const fallTimeSec = (elapsed - p.launchDuration) / 1000;
+                        const fallDistance = p.fallSpeed * fallTimeSec;
                         const sway = Math.sin(elapsed * 0.001 * p.swayFreq * 60 + p.swayPhase) * p.swayAmp * 0.5;
 
                         p.x = p.targetX + sway;
-                        p.y = p.apexY + (p.fallEndY - p.apexY) * clamped;
+                        p.y = p.apexY + fallDistance;
                     } else {
-                        // Время вышло — за пределы экрана уже не рисуем
                         continue;
                     }
 
@@ -2029,31 +1962,6 @@
             }
 
             confettiRafId = requestAnimationFrame(tick);
-        }
-
-        // ==================== НОВОЕ: Живое красное пламя (SVG-фильтр турбулентности) ====================
-        function stopGoldTurbulenceLoop() {
-            if (goldTurbulenceRafId) {
-                cancelAnimationFrame(goldTurbulenceRafId);
-                goldTurbulenceRafId = null;
-            }
-        }
-
-        function startGoldTurbulenceLoop() {
-            stopGoldTurbulenceLoop();
-            const turbEl = document.getElementById("goldFireTurb");
-            if (!turbEl) return;
-
-            const startTime = performance.now();
-            function tick(now) {
-                const t = (now - startTime) * 0.001; // секунды
-                // Мягкая синусоида для baseFrequency: плавно дышит и колышется
-                const fx = 0.035 + Math.sin(t * 1.6) * 0.010;
-                const fy = 0.080 + Math.cos(t * 2.1) * 0.020;
-                turbEl.setAttribute("baseFrequency", `${fx.toFixed(4)} ${fy.toFixed(4)}`);
-                goldTurbulenceRafId = requestAnimationFrame(tick);
-            }
-            goldTurbulenceRafId = requestAnimationFrame(tick);
         }
 
         async function startSpin(finalItem, shouldSwitchToCase = false) {
@@ -2393,9 +2301,6 @@
         // ==================== ФУНКЦИЯ openItemDescription ====================
         function openItemDescription(id) {
             console.log("🟢 Вызов модалки для ID:", id);
-
-            // НОВОЕ: останавливаем анимацию турбулентности огня при открытии другого предмета
-            stopGoldTurbulenceLoop();
             
             const item = ITEMS.find(i => i.id === id);
             if (!item) {
@@ -2481,9 +2386,8 @@
                         }
                         infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
                     } else if (rankInfo.key === "gold") {
-                        // Золото: родная HTML-структура + живое пламя на ветру с дымком (SVG-фильтр)
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="gold-flame-container"><span class="gold-smoke-layer" aria-hidden="true">Золото</span><span class="gold-flame-layer" aria-hidden="true">Золото</span><strong class="gold-front-text">Золото</strong></span>`;
-                        startGoldTurbulenceLoop();
+                        // Золото: чистое, чёткое слово на своём родном месте
+                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <strong style="color: #ffc800 !important;">Золото</strong>`;
                     }
                 }
             }
@@ -2497,7 +2401,6 @@
         }
 
         function closeItemDescription() {
-            stopGoldTurbulenceLoop();
             const modal = document.getElementById("descModal");
             modal.style.setProperty("display", "none", "important");
             console.log("❌ Модалка закрыта");
