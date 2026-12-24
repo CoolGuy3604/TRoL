@@ -574,31 +574,27 @@
             }
         }
         
-        /* НОВОЕ: Медаль повышения ранга — плавное уменьшение с гигантского размера за 1с + зацикленный блеск */
+        /* НОВОЕ: Медаль повышения ранга — родная медаль появляется ПОСЛЕ 1с удара */
         .rank-up-medal-stamp {
             position: absolute;
             top: 13px;
-            right: 105px;
+            right: 25px;
             z-index: 99999 !important;
             pointer-events: none;
             white-space: nowrap;
             font-size: 3.4rem;
             line-height: 1;
             transform-origin: center center;
-            animation: medalGiantShrink 1s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+            opacity: 0;
+            animation: medalAppearAfterImpact 0.01s linear 1s forwards,
                        medalStampGlowOnly 5s ease-in-out infinite 1.1s;
         }
 
-        @keyframes medalGiantShrink {
+        @keyframes medalAppearAfterImpact {
             0% {
-                transform: scale(8.5);
                 opacity: 0;
             }
-            15% {
-                opacity: 1;
-            }
             100% {
-                transform: scale(1);
                 opacity: 1;
             }
         }
@@ -616,19 +612,56 @@
             }
         }
 
-        /* НОВОЕ: Лёгкая тряска экрана при приземлении медали */
+        /* НОВОЕ: Полноэкранный оверлей-дублёр медали — летит с scale(16) до scale(1) за 1с */
+        @keyframes medalFlyIn {
+            0% {
+                transform: translate(-50%, -50%) scale(16);
+                opacity: 0;
+            }
+            15% {
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 1;
+            }
+        }
+
+        /* НОВОЕ: Усиленная тряска экрана при ударе медали */
         @keyframes screenImpactShake {
-            0%, 100% { transform: translate(0, 0); }
-            15% { transform: translate(-4px, 3px); }
-            30% { transform: translate(4px, -3px); }
-            45% { transform: translate(-3px, -2px); }
-            60% { transform: translate(3px, 2px); }
-            75% { transform: translate(-2px, 1px); }
-            90% { transform: translate(1px, -1px); }
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-10px, 7px) rotate(-0.4deg); }
+            20% { transform: translate(10px, -8px) rotate(0.4deg); }
+            30% { transform: translate(-9px, -6px) rotate(-0.3deg); }
+            40% { transform: translate(8px, 7px) rotate(0.3deg); }
+            50% { transform: translate(-7px, 5px) rotate(-0.2deg); }
+            60% { transform: translate(6px, -5px) rotate(0.2deg); }
+            72% { transform: translate(-4px, 3px) rotate(-0.1deg); }
+            85% { transform: translate(3px, -2px) rotate(0.1deg); }
         }
 
         .screen-impact-shake {
-            animation: screenImpactShake 0.35s ease-out;
+            animation: screenImpactShake 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* НОВОЕ: Трещины вокруг места удара медали */
+        @keyframes crackReveal {
+            0% {
+                opacity: 1;
+                stroke-dashoffset: 100;
+            }
+            5% {
+                opacity: 1;
+                stroke-dashoffset: 0;
+            }
+            95% {
+                opacity: 1;
+                stroke-dashoffset: 0;
+            }
+            100% {
+                opacity: 0;
+                stroke-dashoffset: 0;
+            }
         }
         
         .open-btn {
@@ -1479,6 +1512,9 @@
         let confettiBufferTimeoutId = null;
         let screenImpactTimeoutId = null;
         let screenImpactCleanupTimeoutId = null;
+        let medalFlyTimeoutId = null;
+        let cracksTimeoutId = null;
+        let cracksRevealTimeoutId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1846,18 +1882,150 @@
             win.appendChild(flash);
             setTimeout(() => flash.remove(), 1500);
 
-            // НОВОЕ: лёгкая тряска экрана ровно через 1 секунду после начала анимации медали
+            // НОВОЕ: Полноэкранный пролёт гигантской медали, усиленная тряска и SVG-трещины при повышении ранга
             if (!isNew && upgradedRank) {
+                // 1) Создаём фиксированный оверлей-дублёр медали ровно по центру целевой медали
+                const targetMedal = win.querySelector(".rank-up-medal-stamp");
+                if (targetMedal) {
+                    const rect = targetMedal.getBoundingClientRect();
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+
+                    const flyMedal = document.createElement("div");
+                    flyMedal.style.position = "fixed";
+                    flyMedal.style.left = cx + "px";
+                    flyMedal.style.top = cy + "px";
+                    flyMedal.style.transform = "translate(-50%, -50%)";
+                    flyMedal.style.fontSize = "3.4rem";
+                    flyMedal.style.lineHeight = "1";
+                    flyMedal.style.zIndex = "9999998";
+                    flyMedal.style.pointerEvents = "none";
+                    flyMedal.style.whiteSpace = "nowrap";
+                    flyMedal.style.transformOrigin = "center center";
+                    flyMedal.textContent = upgradedRank.emoji;
+                    flyMedal.style.animation = "medalFlyIn 1s cubic-bezier(0.22, 1, 0.36, 1) forwards";
+                    document.body.appendChild(flyMedal);
+
+                    if (medalFlyTimeoutId) clearTimeout(medalFlyTimeoutId);
+                    medalFlyTimeoutId = setTimeout(() => {
+                        if (flyMedal && flyMedal.parentNode) flyMedal.remove();
+                        medalFlyTimeoutId = null;
+                    }, 1000);
+                }
+
+                // 2) Усиленная тряска экрана на отметке 1000 мс
                 if (screenImpactTimeoutId) clearTimeout(screenImpactTimeoutId);
                 if (screenImpactCleanupTimeoutId) clearTimeout(screenImpactCleanupTimeoutId);
                 screenImpactTimeoutId = setTimeout(() => {
-                    const sm = document.querySelector(".slot-machine");
-                    if (sm) {
-                        sm.classList.add("screen-impact-shake");
+                    const appEl = document.querySelector(".app");
+                    if (appEl) {
+                        appEl.classList.add("screen-impact-shake");
                         screenImpactCleanupTimeoutId = setTimeout(() => {
-                            sm.classList.remove("screen-impact-shake");
-                        }, 400);
+                            appEl.classList.remove("screen-impact-shake");
+                            screenImpactCleanupTimeoutId = null;
+                        }, 700);
                     }
+                    screenImpactTimeoutId = null;
+                }, 1000);
+
+                // 3) SVG-трещины в цвет редкости выпавшего предмета на отметке 1000 мс
+                if (cracksTimeoutId) clearTimeout(cracksTimeoutId);
+                if (cracksRevealTimeoutId) clearTimeout(cracksRevealTimeoutId);
+                cracksTimeoutId = setTimeout(() => {
+                    const itemRarityColor = getItemRarity(item).color;
+                    const targetMedal = win.querySelector(".rank-up-medal-stamp");
+                    let cx = window.innerWidth / 2;
+                    let cy = window.innerHeight / 2;
+                    if (targetMedal) {
+                        const r = targetMedal.getBoundingClientRect();
+                        cx = r.left + r.width / 2;
+                        cy = r.top + r.height / 2;
+                    }
+
+                    // Создаём контейнер-обёртку
+                    const crackWrap = document.createElement("div");
+                    crackWrap.style.position = "fixed";
+                    crackWrap.style.left = (cx - 170) + "px";
+                    crackWrap.style.top = (cy - 170) + "px";
+                    crackWrap.style.width = "340px";
+                    crackWrap.style.height = "340px";
+                    crackWrap.style.zIndex = "9999997";
+                    crackWrap.style.pointerEvents = "none";
+                    crackWrap.style.opacity = "1";
+
+                    // Строим паутину из 8 рваных лучей + ответвлений + кольцо скола
+                    let cracksSvg = `<svg width="340" height="340" viewBox="-170 -170 340 340" xmlns="http://www.w3.org/2000/svg" style="overflow: visible; filter: drop-shadow(0 0 6px ${itemRarityColor});">`;
+                    cracksSvg += `<g fill="none" stroke="${itemRarityColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="1">`;
+
+                    // 8 основных лучей (рваные ломаные)
+                    const rays = [
+                        [[0,0],[28,-22],[56,-18],[86,-52],[128,-58]],
+                        [[0,0],[38,10],[72,4],[112,38],[152,44]],
+                        [[0,0],[-30,-26],[-68,-18],[-104,-56],[-148,-66]],
+                        [[0,0],[-40,12],[-82,2],[-124,42],[-160,52]],
+                        [[0,0],[14,-38],[4,-72],[26,-114],[30,-156]],
+                        [[0,0],[-12,-42],[2,-82],[-22,-124],[-28,-166]],
+                        [[0,0],[16,42],[6,80],[28,122],[34,158]],
+                        [[0,0],[-18,44],[-6,88],[-28,130],[-34,164]]
+                    ];
+
+                    rays.forEach((ray) => {
+                        const pts = ray.map(p => p.join(",")).join(" ");
+                        cracksSvg += `<polyline points="${pts}" />`;
+                    });
+
+                    // Мелкие боковые ответвления
+                    const branches = [
+                        [[56,-18],[72,-42],[96,-56]],
+                        [[72,4],[94,30],[120,48]],
+                        [[-68,-18],[-84,-44],[-112,-60]],
+                        [[-82,2],[-106,28],[-132,46]],
+                        [[4,-72],[24,-98],[38,-128]],
+                        [[2,-82],[-18,-104],[-34,-134]],
+                        [[6,80],[26,104],[40,136]],
+                        [[-6,88],[-26,110],[-40,140]],
+                        [[86,-52],[112,-36],[134,-30]],
+                        [[112,38],[134,20],[158,14]],
+                        [[-104,-56],[-126,-40],[-148,-36]],
+                        [[-124,42],[-146,26],[-164,18]]
+                    ];
+                    branches.forEach((b) => {
+                        const pts = b.map(p => p.join(",")).join(" ");
+                        cracksSvg += `<polyline points="${pts}" stroke-width="1.6" />`;
+                    });
+
+                    // Внутреннее кольцо скола (ломаный многоугольник вокруг центра)
+                    const ringPts = [
+                        [24,4],[18,-22],[-6,-30],[-28,-12],[-26,16],[-4,28],[18,20]
+                    ].map(p => p.join(",")).join(" ");
+                    cracksSvg += `<polygon points="${ringPts}" stroke-width="1.8" opacity="0.85" />`;
+
+                    cracksSvg += `</g></svg>`;
+
+                    crackWrap.innerHTML = cracksSvg;
+                    document.body.appendChild(crackWrap);
+
+                    // Анимация: мгновенное прорезание + плавное затухание 3с
+                    const svgEl = crackWrap.querySelector("svg");
+                    if (svgEl) {
+                        svgEl.style.opacity = "0";
+                        // Форсируем reflow
+                        void svgEl.offsetWidth;
+                        svgEl.style.transition = "opacity 0.15s linear";
+                        svgEl.style.opacity = "1";
+                        cracksRevealTimeoutId = setTimeout(() => {
+                            svgEl.style.transition = "opacity 3s ease-out";
+                            svgEl.style.opacity = "0";
+                        }, 150);
+                    }
+
+                    // Удаляем через 3150 мс
+                    if (cracksTimeoutId) {
+                        // Внутренний таймер на удаление
+                    }
+                    setTimeout(() => {
+                        if (crackWrap && crackWrap.parentNode) crackWrap.remove();
+                    }, 3150);
                 }, 1000);
             }
             
@@ -1890,7 +2058,7 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки-ленточки (450 шт, детерминированная двухфазная траектория) ====================
+        // ==================== НОВОЕ: Хлопушки-ленточки (450 шт, выстрел до верха, ~медленнее, буфер 60с) ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
@@ -1969,15 +2137,15 @@
                     }
                     const targetX = W * targetXRand;
 
-                    // Неравномерное распределение по высоте (2%..82%)
-                    const targetYRand = 0.02 + Math.random() * 0.80;
+                    // Неравномерное распределение по высоте: от самого верха (1%) до 58%
+                    const targetYRand = 0.01 + Math.random() * 0.57;
                     const targetY = H * targetYRand;
 
                     // Индивидуальная длительность взлёта (600..1500 мс)
                     const launchDuration = 600 + Math.random() * 900;
 
-                    // Индивидуальная скорость плавного падения (38..72 px/s) -> ~22 секунды
-                    const fallSpeed = 38 + Math.random() * 34;
+                    // Ещё более медленная скорость плавного падения (24..46 px/s)
+                    const fallSpeed = 24 + Math.random() * 22;
 
                     // Индивидуальная плавная волна покачивания
                     const swayAmp = 20 + Math.random() * 30;     // 20..50 px
@@ -2015,7 +2183,7 @@
             spawnBurst(W, H, false, TOTAL - HALF);
 
             const startTime = performance.now();
-            const BUFFER_AFTER_ALL_GONE_MS = 50000;
+            const BUFFER_AFTER_ALL_GONE_MS = 60000;
 
             let allGoneAt = null;
 
@@ -2069,7 +2237,7 @@
                 }
                 ctx.globalAlpha = 1;
 
-                // Если все ленточки ушли ниже H+80 — запускаем буфер ожидания 50 секунд (если ещё не запущен)
+                // Если все ленточки ушли ниже H+80 — запускаем буфер ожидания 60 секунд (если ещё не запущен)
                 if (!anyStillFalling && allGoneAt === null) {
                     allGoneAt = now;
                     confettiBufferTimeoutId = setTimeout(() => {
