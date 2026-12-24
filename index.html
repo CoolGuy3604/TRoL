@@ -574,6 +574,44 @@
             }
         }
         
+        /* НОВОЕ: Штамп-удар медали при повышении ранга */
+        .rank-up-medal-stamp {
+            position: absolute;
+            top: 13px;
+            right: -95px;
+            z-index: 99999 !important;
+            pointer-events: none;
+            white-space: nowrap;
+            font-size: 3.4rem;
+            line-height: 1;
+            transform-origin: center;
+            animation: medalStampSlam 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+                       shimmerGlow 5s ease-in-out infinite 0.65s;
+        }
+
+        @keyframes medalStampSlam {
+            0% {
+                transform: rotate(12deg) scale(4.2);
+                opacity: 0;
+            }
+            55% {
+                transform: rotate(12deg) scale(0.88);
+                opacity: 1;
+            }
+            70% {
+                transform: rotate(10deg) scale(1.06) translate(-2px, 2px);
+                opacity: 1;
+            }
+            85% {
+                transform: rotate(13deg) scale(0.97) translate(1px, -1px);
+                opacity: 1;
+            }
+            100% {
+                transform: rotate(12deg) scale(1) translate(0, 0);
+                opacity: 1;
+            }
+        }
+        
         .open-btn {
             background: radial-gradient(circle at 30% 10%, #00ff66, #00cc44);
             border: none;
@@ -893,7 +931,7 @@
             display: inline-block;
         }
 
-        /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря */
+        /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря (с бегущим блеском) */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -903,6 +941,45 @@
             z-index: 100 !important;
             pointer-events: none !important;
             user-select: none !important;
+            display: inline-block !important;
+            overflow: hidden !important;
+            border-radius: 50% !important;
+            animation: medalIconGlintPulse 6s linear infinite !important;
+        }
+
+        .card-rank-medal::after {
+            content: "" !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: -140% !important;
+            width: 90% !important;
+            height: 100% !important;
+            background: linear-gradient(
+                110deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.85) 50%,
+                rgba(255, 255, 255, 0) 100%
+            ) !important;
+            animation: medalIconGlintSweep 6s linear infinite !important;
+            pointer-events: none !important;
+        }
+
+        @keyframes medalIconGlintSweep {
+            0%, 82% {
+                left: -140%;
+            }
+            100% {
+                left: 160%;
+            }
+        }
+
+        @keyframes medalIconGlintPulse {
+            0%, 82%, 100% {
+                filter: brightness(1);
+            }
+            91% {
+                filter: brightness(1.35) drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
+            }
         }
 
         /* НОВОЕ: Обёртка слова ранга и звёздочки вокруг него в модалке */
@@ -968,54 +1045,27 @@
         .rank-sparkle.s23 { --s-size: 5px;   top: 52%;     right: -6px; animation-delay: -22s; } /* Зона 5 */
         .rank-sparkle.s24 { --s-size: 4.5px; bottom: -6px; left: 42%;  animation-delay: -23s; }  /* Зона 6 */
 
-        /* НОВОЕ: Переливающийся блеск букв ранга (для «Бронза» и «Золото»), без вращения и без наклона */
-        .rank-shimmer-text {
-            display: inline-block;
-            transform-origin: center;
-            animation: rankWordShimmer 5s ease-in-out infinite;
-        }
-
-        @keyframes rankWordShimmer {
-            0%, 20% {
-                transform: scale(1);
-                filter: drop-shadow(0 0 0 transparent);
-            }
-            30% {
-                transform: scale(1.03);
-                filter: drop-shadow(0 0 15px var(--rank-color)) drop-shadow(0 0 25px var(--rank-color));
-            }
-            45% {
-                transform: scale(1);
-                filter: drop-shadow(0 0 0 transparent);
-            }
-            100% {
-                transform: scale(1);
-                filter: drop-shadow(0 0 0 transparent);
-            }
-        }
-
-        /* НОВОЕ: Металлический блик беловатого цвета для ранга «Бронза» */
-        .rank-bronze-glint {
+        /* НОВОЕ: Переливающийся блеск букв ранга (общий для всех трёх рангов) */
+        .rank-metal-glint {
             display: inline-block;
             font-weight: bold;
-            color: #ff8c00;
+            color: var(--rank-color);
             background: linear-gradient(
                 110deg,
-                #ff8c00 0%,
-                #ff8c00 40%,
-                #fff5e6 50%,
-                #ff8c00 60%,
-                #ff8c00 100%
+                var(--rank-color) 0%,
+                var(--rank-color) 40%,
+                #ffffff 50%,
+                var(--rank-color) 60%,
+                var(--rank-color) 100%
             );
             background-size: 250% 100%;
             background-position: 120% 0;
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            animation: bronzeMetalGlint 6s linear infinite;
+            animation: rankMetalGlintAnim 6s linear infinite;
         }
 
-        /* ~5 секунд спокойное состояние без бликов (0%..82%), затем быстрый проход блика слева направо (82%..100%) */
-        @keyframes bronzeMetalGlint {
+        @keyframes rankMetalGlintAnim {
             0%, 82% {
                 background-position: 120% 0;
             }
@@ -1189,7 +1239,7 @@
     <!-- ЗАДАЧА 2-б: Стрелочка заменена на смайлик пальца -->
     <button id="scrollToTopBtn">☝️</button>
 
-    <!-- НОВОЕ: Изолированный Canvas-слой для хлопушек с конфетти-сердечками -->
+    <!-- НОВОЕ: Изолированный Canvas-слой для хлопушек с ленточками-серпантином -->
     <canvas id="rankConfettiCanvas" style="position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; pointer-events: none !important; z-index: 9999999 !important; display: none;"></canvas>
 
     <script type="module">
@@ -1720,7 +1770,7 @@
             if (verdictBlock) verdictBlock.style.display = "none";
         }
 
-        function showResult(item, isNew) {
+        function showResult(item, isNew, upgradedRank = null) {
             let win = document.getElementById("slotWindow");
             let rarity = getItemRarity(item);
             let rarityClass = getRarityClass(item.rarityKey);
@@ -1732,11 +1782,17 @@
             
             let rarityName = getRarityName(item.rarityKey).toUpperCase();
             
+            // НОВОЕ: штамп-медаль при повышении ранга (только для повтора с повышением ранга)
+            const stampHtml = (!isNew && upgradedRank)
+                ? `<div class="rank-up-medal-stamp" style="--rarity-color: ${upgradedRank.color};">${upgradedRank.emoji}</div>`
+                : '';
+
             let content = `
                 <div class="center-indicator"></div>
                 <div class="final-container">
                     <div class="final-item ${isNew ? 'rarity-common' : rarityClass}">
                         ${isNew ? `<div class="new-rarity-title" style="--rarity-color: ${color};">${rarityName}!</div>` : ''}
+                        ${stampHtml}
                         <img src="${item.img}" class="final-img" id="finalDropImg" alt="${escapeHtml(item.name)}" onerror="this.style.display='none'">
                         <div class="name">${escapeHtml(item.name)}</div>
                         <div class="rarity-badge ${textClass}">${rarity.name}</div>
@@ -1797,7 +1853,7 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки с 400 сердечками, 14 сек, широкий веер ====================
+        // ==================== НОВОЕ: Хлопушки-ленточки (серпантин), 400 шт, ~22 сек, без fade-out ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
@@ -1819,34 +1875,43 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, W, H);
 
-            // --- ПРЕДРЕНДЕР СПРАЙТА СЕРДЕЧКА (48x48, offscreen canvas) ---
+            // --- ПРЕДРЕНДЕР СПРАЙТА ЛЕНТОЧКИ-СЕРПАНТИНА (48x48, offscreen canvas) ---
             const SPRITE_SIZE = 48;
-            const heartSprite = document.createElement("canvas");
-            heartSprite.width = SPRITE_SIZE;
-            heartSprite.height = SPRITE_SIZE;
-            const hctx = heartSprite.getContext("2d");
+            const ribbonSprite = document.createElement("canvas");
+            ribbonSprite.width = SPRITE_SIZE;
+            ribbonSprite.height = SPRITE_SIZE;
+            const rctx = ribbonSprite.getContext("2d");
 
-            const hs = SPRITE_SIZE * 0.42;
-            const cx = SPRITE_SIZE / 2;
-            const cy = SPRITE_SIZE / 2;
+            // Рисуем скрученную ленточку: слегка изогнутая полоса с бликом на изгибе
+            const rw = 12;     // ширина области рисования
+            const rh = 30;     // длина
+            const rcx = SPRITE_SIZE / 2;
+            const rcy = SPRITE_SIZE / 2;
 
-            hctx.fillStyle = colorHex;
-            hctx.beginPath();
-            hctx.moveTo(cx, cy + hs * 0.35);
-            hctx.bezierCurveTo(cx + hs * 0.1, cy - hs * 0.1, cx + hs * 0.55, cy - hs * 0.1, cx + hs * 0.55, cy + hs * 0.22);
-            hctx.bezierCurveTo(cx + hs * 0.55, cy + hs * 0.5, cx + hs * 0.12, cy + hs * 0.7, cx, cy + hs * 0.95);
-            hctx.bezierCurveTo(cx - hs * 0.12, cy + hs * 0.7, cx - hs * 0.55, cy + hs * 0.5, cx - hs * 0.55, cy + hs * 0.22);
-            hctx.bezierCurveTo(cx - hs * 0.55, cy - hs * 0.1, cx - hs * 0.1, cy - hs * 0.1, cx, cy + hs * 0.35);
-            hctx.closePath();
-            hctx.fill();
+            // Основная лента (изогнутая)
+            rctx.fillStyle = colorHex;
+            rctx.beginPath();
+            rctx.moveTo(rcx - rw / 2, rcy - rh / 2);
+            rctx.quadraticCurveTo(rcx + rw / 2, rcy, rcx - rw / 2, rcy + rh / 2);
+            rctx.quadraticCurveTo(rcx + rw / 2, rcy, rcx + rw / 2, rcy - rh / 2);
+            rctx.closePath();
+            rctx.fill();
 
-            // Лёгкий светлый блик в левой верхней доле сердца
-            hctx.fillStyle = "rgba(255, 255, 255, 0.55)";
-            hctx.beginPath();
-            hctx.ellipse(cx - hs * 0.25, cy - hs * 0.08, hs * 0.16, hs * 0.24, -0.5, 0, Math.PI * 2);
-            hctx.fill();
+            // Световой блик на изгибе (белый градиент)
+            const grad = rctx.createLinearGradient(rcx - rw / 2, rcy - rh / 2, rcx + rw / 2, rcy + rh / 2);
+            grad.addColorStop(0, "rgba(255,255,255,0)");
+            grad.addColorStop(0.45, "rgba(255,255,255,0.85)");
+            grad.addColorStop(0.55, "rgba(255,255,255,0.85)");
+            grad.addColorStop(1, "rgba(255,255,255,0)");
+            rctx.fillStyle = grad;
+            rctx.beginPath();
+            rctx.moveTo(rcx - rw / 2, rcy - rh / 2);
+            rctx.quadraticCurveTo(rcx + rw / 2, rcy, rcx - rw / 2, rcy + rh / 2);
+            rctx.quadraticCurveTo(rcx + rw / 2, rcy, rcx + rw / 2, rcy - rh / 2);
+            rctx.closePath();
+            rctx.fill();
 
-            // --- ЧАСТИЦЫ: 400 сердечек (по 200 с каждой стороны), широкий естественный веер ---
+            // --- ЧАСТИЦЫ: 400 ленточек (по 200 с каждой стороны), широкий веер ---
             const TOTAL = 400;
             const HALF = Math.floor(TOTAL / 2);
             const particles = [];
@@ -1858,31 +1923,40 @@
             function spawnBurst(originX, originY, isLeft, count) {
                 for (let i = 0; i < count; i++) {
                     // Широкий веер по всей ширине экрана
-                    // Из левого низа: 2%..92% ширины (плотнее слева/в центре + дальние искры вправо)
-                    // Из правого низа: 8%..98% ширины (симметрично)
                     let targetXRand;
                     if (isLeft) {
-                        targetXRand = 0.02 + Math.random() * 0.90; // 2%..92%
+                        targetXRand = 0.02 + Math.random() * 0.96; // 2%..98%
                     } else {
-                        targetXRand = 0.08 + Math.random() * 0.90; // 8%..98%
+                        targetXRand = 0.02 + Math.random() * 0.96; // 2%..98%
                     }
                     const targetX = W * targetXRand;
 
-                    // Неравномерное распределение по высоте (3%..68%) через pow(rand, 0.75)
+                    // Неравномерное распределение по высоте (1%..45%)
                     const apexRand = Math.pow(Math.random(), 0.75);
-                    const apexY = H * 0.03 + apexRand * (H * 0.65);
+                    const apexY = H * 0.01 + apexRand * (H * 0.44);
 
                     // Индивидуальные параметры для естественности
-                    const launchDuration = 550 + Math.random() * 800;      // 550..1350 мс
-                    const fallSpeed = 45 + Math.random() * 50;             // 45..95 px/s
+                    const launchDuration = 600 + Math.random() * 800;      // 600..1400 мс
+                    const fallSpeed = 30 + Math.random() * 40;             // 30..70 px/s (медленно, ~22 сек полёт)
                     const swayAmp = 18 + Math.random() * 27;               // 18..45 px
+
+                    // Параметры трепетания ленточки
+                    const flutterFreq = 0.9 + Math.random() * 1.4;         // частота синуса угла
+                    const flutterPhase = Math.random() * Math.PI * 2;
+                    const flutterWidthFreq = 1.2 + Math.random() * 1.6;    // частота сжатия ширины
+                    const flutterWidthPhase = Math.random() * Math.PI * 2;
+                    const vibrateAmp = 1.5 + Math.random() * 2.5;          // мелкая горизонтальная вибрация
+
+                    const len = 18 + Math.random() * 14;                   // 18..32 px
+                    const wid = 4 + Math.random() * 2;                     // 4..6 px
 
                     particles.push({
                         startX: originX,
                         startY: originY,
                         targetX: targetX,
                         apexY: apexY,
-                        size: 14 + Math.random() * 12, // 14..26 px
+                        len: len,
+                        wid: wid,
                         rotation: Math.random() * Math.PI * 2,
                         rotSpeed: (Math.random() - 0.5) * 0.002,
                         swayAmp: swayAmp,
@@ -1890,6 +1964,11 @@
                         swayFreq: 0.0018 + Math.random() * 0.0014,
                         launchDuration: launchDuration,
                         fallSpeed: fallSpeed,
+                        flutterFreq: flutterFreq,
+                        flutterPhase: flutterPhase,
+                        flutterWidthFreq: flutterWidthFreq,
+                        flutterWidthPhase: flutterWidthPhase,
+                        vibrateAmp: vibrateAmp,
                         isLeft: isLeft
                     });
                 }
@@ -1899,15 +1978,26 @@
             spawnBurst(0, H, true, HALF);
             spawnBurst(W, H, false, TOTAL - HALF);
 
-            const FADE_START = 12200;
-            const DURATION = 14000;
+            const DURATION = 22000; // ~22 секунды общего полёта (взлёт 0.6–1.4 с + падение ~20.6 с)
             const startTime = performance.now();
 
-            function drawHeartSprite(p) {
+            function drawRibbon(p, elapsed) {
+                // Трепетание: высокочастотная синусоида по углу + сжатие ширины (как крутящаяся фольга)
+                const flutterAngle = Math.sin(elapsed * 0.001 * p.flutterFreq * 60 + p.flutterPhase) * 0.9;
+                const widthScale = Math.abs(Math.cos(elapsed * 0.001 * p.flutterWidthFreq * 60 + p.flutterWidthPhase));
+                const vibrationX = Math.sin(elapsed * 0.001 * 30 + p.flutterPhase) * p.vibrateAmp;
+
                 ctx.save();
-                ctx.translate(p.x, p.y);
-                ctx.rotate(p.rotation);
-                ctx.drawImage(heartSprite, -p.size / 2, -p.size / 2, p.size, p.size);
+                ctx.translate(p.x + vibrationX, p.y);
+                ctx.rotate(p.rotation + flutterAngle);
+                // Рисуем спрайт с учетом длины/ширины + сжатия ширины
+                const drawW = p.wid * (0.4 + widthScale * 0.6);
+                const drawH = p.len;
+                // Спрайт 48x48 содержит ленточку шириной ~12 и длиной ~30 -> масштабируем
+                const scaleX = drawW / 12;
+                const scaleY = drawH / 30;
+                ctx.scale(scaleX, scaleY);
+                ctx.drawImage(ribbonSprite, -SPRITE_SIZE / 2, -SPRITE_SIZE / 2, SPRITE_SIZE, SPRITE_SIZE);
                 ctx.restore();
             }
 
@@ -1915,44 +2005,40 @@
                 const elapsed = now - startTime;
                 ctx.clearRect(0, 0, W, H);
 
-                let aliveCount = 0;
-                let alpha = 1;
-                if (elapsed > FADE_START) {
-                    alpha = Math.max(0, 1 - (elapsed - FADE_START) / (DURATION - FADE_START));
-                }
+                let anyVisible = false;
 
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
 
                     if (elapsed < p.launchDuration) {
-                        // Фаза 1: индивидуальный взлёт с easeOutCubic от стартовой точки к (targetX, apexY)
+                        // Фаза 1: индивидуальный взлёт с easeOutCubic
                         const t = elapsed / p.launchDuration;
                         const e = easeOutCubic(t);
                         p.x = p.startX + (p.targetX - p.startX) * e;
                         p.y = p.startY + (p.apexY - p.startY) * e;
-                    } else if (elapsed < DURATION) {
-                        // Фаза 2: медленное падение с индивидуальной скоростью (px/s)
+                    } else {
+                        // Фаза 2: медленное падение с индивидуальной скоростью
                         const fallTimeSec = (elapsed - p.launchDuration) / 1000;
                         const fallDistance = p.fallSpeed * fallTimeSec;
                         const sway = Math.sin(elapsed * 0.001 * p.swayFreq * 60 + p.swayPhase) * p.swayAmp * 0.5;
 
                         p.x = p.targetX + sway;
                         p.y = p.apexY + fallDistance;
-                    } else {
-                        continue;
+                    }
+
+                    // Если ленточка ещё выше нижней границы + 50 — рисуем её на 100% непрозрачной
+                    if (p.y <= H + 50) {
+                        anyVisible = true;
+                        ctx.globalAlpha = 1; // НИКАКОГО fade-out!
+                        drawRibbon(p, elapsed);
                     }
 
                     p.rotation += p.rotSpeed * 16;
-
-                    if (alpha > 0) {
-                        aliveCount++;
-                        ctx.globalAlpha = alpha;
-                        drawHeartSprite(p);
-                    }
                 }
                 ctx.globalAlpha = 1;
 
-                if (aliveCount > 0 && elapsed < DURATION) {
+                // Останавливаем цикл только когда ВСЕ ленточки физически улетели за нижний край (y > H + 50)
+                if (anyVisible && elapsed < DURATION) {
                     confettiRafId = requestAnimationFrame(tick);
                 } else {
                     ctx.clearRect(0, 0, W, H);
@@ -2164,7 +2250,7 @@
                 }
             }
             
-            showResult(won, isNew);
+            showResult(won, isNew, rankUpgraded ? newRank : null);
             const wasNew = addItem(won);
             
             if (isNew) {
@@ -2218,13 +2304,10 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    // НОВОЕ: повышение ранга — хлопушки и белая плашка с цветным названием ранга
+                    // НОВОЕ: повышение ранга — хлопушки-ленточки и плашка в цвет ранга + белый текст с чёрной обводкой
                     fireRankHeartConfetti(newRank.color);
-                    const rankShadowOnWhite = (newRank.key === 'silver' || newRank.key === 'gold')
-                        ? 'text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);'
-                        : '';
-                    verdictBlock.innerHTML = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: <span style="color: ${newRank.color} !important; ${rankShadowOnWhite}">${newRank.name.toUpperCase()}</span> ${newRank.emoji}`;
-                    verdictBlock.style.cssText = "display: block !important; background: #ffffff !important; color: #000000 !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
+                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important; -webkit-text-stroke: 1.5px #000000; text-shadow: 1px 1px 2px #000;`;
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
                     verdictBlock.textContent = arr[Math.floor(Math.random() * arr.length)];
@@ -2370,25 +2453,12 @@
                     infoDup.style.display = "none";
                 }
 
-                // НОВОЕ: отображение ранга предмета в зависимости от rankInfo.key
+                // НОВОЕ: отображение ранга предмета — для всех трёх рангов единый металлический блик
                 if (rankInfo.key === "none") {
                     infoRank.style.display = "none";
                 } else {
                     infoRank.style.display = "block";
-                    if (rankInfo.key === "bronze") {
-                        // Бронза: металлический блик беловатого цвета (без звёздочек)
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-bronze-glint">${rankInfo.name}</span>`;
-                    } else if (rankInfo.key === "silver") {
-                        // Серебро: только 24 звёздочки (без изменений)
-                        let sparklesHtml = '';
-                        for (let i = 1; i <= 24; i++) {
-                            sparklesHtml += `<span class="rank-sparkle s${i}"></span>`;
-                        }
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-word-wrap rank-silver" style="--rank-color: ${rankInfo.color};"><strong style="color: ${rankInfo.color} !important;">${rankInfo.name}</strong>${sparklesHtml}</span>`;
-                    } else if (rankInfo.key === "gold") {
-                        // Золото: чистое, чёткое слово на своём родном месте
-                        infoRank.innerHTML = `${rankInfo.emoji} Ранг: <strong style="color: #ffc800 !important;">Золото</strong>`;
-                    }
+                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-metal-glint" style="--rank-color: ${rankInfo.color};">${rankInfo.name}</span>`;
                 }
             }
             
@@ -2769,7 +2839,7 @@
                 }
             }
             
-            showResult(won, isNew);
+            showResult(won, isNew, rankUpgraded ? newRank : null);
             const wasNew = addItem(won);
             
             if (isNew) {
@@ -2818,13 +2888,10 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    // НОВОЕ: повышение ранга — хлопушки и белая плашка с цветным названием ранга
+                    // НОВОЕ: повышение ранга — хлопушки-ленточки и плашка в цвет ранга + белый текст с чёрной обводкой
                     fireRankHeartConfetti(newRank.color);
-                    const rankShadowOnWhite = (newRank.key === 'silver' || newRank.key === 'gold')
-                        ? 'text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.6);'
-                        : '';
-                    verdictBlock.innerHTML = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: <span style="color: ${newRank.color} !important; ${rankShadowOnWhite}">${newRank.name.toUpperCase()}</span> ${newRank.emoji}`;
-                    verdictBlock.style.cssText = "display: block !important; background: #ffffff !important; color: #000000 !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-transform: uppercase !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; transform: none !important;";
+                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important; -webkit-text-stroke: 1.5px #000000; text-shadow: 1px 1px 2px #000;`;
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
                     verdictBlock.textContent = arr[Math.floor(Math.random() * arr.length)];
