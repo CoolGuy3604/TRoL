@@ -574,41 +574,58 @@
             }
         }
         
-        /* НОВОЕ: Штамп-удар медали при повышении ранга */
+        /* НОВОЕ: Штамп-удар медали при повышении ранга (без наклона, с независимым блеском) */
         .rank-up-medal-stamp {
             position: absolute;
             top: 13px;
-            right: -95px;
+            right: -45px;
             z-index: 99999 !important;
             pointer-events: none;
             white-space: nowrap;
-            font-size: 3.4rem;
+            font-size: 4.55rem;
             line-height: 1;
-            transform-origin: center;
-            animation: medalStampSlam 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-                       shimmerGlow 5s ease-in-out infinite 0.65s;
+            transform-origin: center center;
+            animation: medalStampDropIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards,
+                       medalStampGlowOnly 5s ease-in-out infinite 0.85s;
         }
 
-        @keyframes medalStampSlam {
+        @keyframes medalStampDropIn {
             0% {
-                transform: rotate(12deg) scale(4.2);
+                transform: scale(5.5) translateY(-40px);
                 opacity: 0;
             }
-            55% {
-                transform: rotate(12deg) scale(0.88);
+            45% {
+                transform: scale(0.82) translateY(4px);
                 opacity: 1;
             }
-            70% {
-                transform: rotate(10deg) scale(1.06) translate(-2px, 2px);
+            62% {
+                transform: scale(1.12) translateY(-3px);
                 opacity: 1;
             }
-            85% {
-                transform: rotate(13deg) scale(0.97) translate(1px, -1px);
+            78% {
+                transform: scale(0.95) translateY(2px);
+                opacity: 1;
+            }
+            90% {
+                transform: scale(1.03) translateY(-1px);
                 opacity: 1;
             }
             100% {
-                transform: rotate(12deg) scale(1) translate(0, 0);
+                transform: scale(1) translateY(0);
                 opacity: 1;
+            }
+        }
+
+        /* Отдельная анимация блеска ТОЛЬКО через filter (не трогает transform) */
+        @keyframes medalStampGlowOnly {
+            0%, 20%, 100% {
+                filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.5));
+            }
+            32% {
+                filter: drop-shadow(0 0 18px var(--rarity-color)) drop-shadow(0 0 32px var(--rarity-color));
+            }
+            48% {
+                filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.5));
             }
         }
         
@@ -1455,8 +1472,9 @@
         let spinTextInterval = null;
         let isRankUpScreen = false;
 
-        // НОВОЕ: переменная для контроля анимации хлопушек
+        // НОВОЕ: переменные для контроля анимации хлопушек и буфера ожидания
         let confettiRafId = null;
+        let confettiBufferTimeoutId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1853,15 +1871,19 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки-ленточки (серпантин), 400 шт, ~22 сек, без fade-out ====================
+        // ==================== НОВОЕ: Хлопушки-ленточки (450 шт, случайная баллистика, плавные, 50с буфер) ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
 
-            // Отменяем предыдущую анимацию, если она ещё идёт
+            // Отменяем предыдущую анимацию и буфер, если они ещё идут
             if (confettiRafId) {
                 cancelAnimationFrame(confettiRafId);
                 confettiRafId = null;
+            }
+            if (confettiBufferTimeoutId) {
+                clearTimeout(confettiBufferTimeoutId);
+                confettiBufferTimeoutId = null;
             }
 
             const ctx = canvas.getContext("2d");
@@ -1882,13 +1904,11 @@
             ribbonSprite.height = SPRITE_SIZE;
             const rctx = ribbonSprite.getContext("2d");
 
-            // Рисуем скрученную ленточку: слегка изогнутая полоса с бликом на изгибе
-            const rw = 12;     // ширина области рисования
-            const rh = 30;     // длина
+            const rw = 12;
+            const rh = 30;
             const rcx = SPRITE_SIZE / 2;
             const rcy = SPRITE_SIZE / 2;
 
-            // Основная лента (изогнутая)
             rctx.fillStyle = colorHex;
             rctx.beginPath();
             rctx.moveTo(rcx - rw / 2, rcy - rh / 2);
@@ -1897,7 +1917,6 @@
             rctx.closePath();
             rctx.fill();
 
-            // Световой блик на изгибе (белый градиент)
             const grad = rctx.createLinearGradient(rcx - rw / 2, rcy - rh / 2, rcx + rw / 2, rcy + rh / 2);
             grad.addColorStop(0, "rgba(255,255,255,0)");
             grad.addColorStop(0.45, "rgba(255,255,255,0.85)");
@@ -1911,91 +1930,92 @@
             rctx.closePath();
             rctx.fill();
 
-            // --- ЧАСТИЦЫ: 400 ленточек (по 200 с каждой стороны), широкий веер ---
-            const TOTAL = 400;
+            // --- ЧАСТИЦЫ: 450 ленточек (по 225 с каждой стороны), настоящая случайная баллистика ---
+            const TOTAL = 450;
             const HALF = Math.floor(TOTAL / 2);
             const particles = [];
 
-            function easeOutCubic(t) {
-                return 1 - Math.pow(1 - t, 3);
-            }
-
             function spawnBurst(originX, originY, isLeft, count) {
                 for (let i = 0; i < count; i++) {
-                    // Широкий веер по всей ширине экрана
-                    let targetXRand;
+                    // Индивидуальная задержка старта 0..450 мс
+                    const spawnDelay = Math.random() * 450;
+
+                    // Случайный угол выстрела вверх-вдиагональ (в сторону центра и на противоположную сторону)
+                    // Из левого угла: угол от ~-85° до ~-35° (вправо-вверх); из правого: от ~-145° до ~-95° (влево-вверх)
+                    let angle;
                     if (isLeft) {
-                        targetXRand = 0.02 + Math.random() * 0.96; // 2%..98%
+                        angle = -Math.PI * (0.47 + Math.random() * 0.30); // ~-85°..-35° (вверх-вправо)
                     } else {
-                        targetXRand = 0.02 + Math.random() * 0.96; // 2%..98%
+                        angle = -Math.PI * (0.53 + Math.random() * 0.30); // ~-95°..-145° (вверх-влево)
                     }
-                    const targetX = W * targetXRand;
 
-                    // Неравномерное распределение по высоте (1%..45%)
-                    const apexRand = Math.pow(Math.random(), 0.75);
-                    const apexY = H * 0.01 + apexRand * (H * 0.44);
+                    // Случайная начальная сила: от слабых (падают в нижней/средней части) до мощных (долетают до потолка и перелетают)
+                    // Подбираем так, чтобы с учётом гравитации верхняя точка (apex) была в диапазоне ~10..H*0.9
+                    const powerRand = Math.random();
+                    // Сила в px/сек — от 600 до 1800 (при g ~1800 px/s² даст высоту подъёма ~100..900 px)
+                    const initialSpeed = 600 + powerRand * 1200;
 
-                    // Индивидуальные параметры для естественности
-                    const launchDuration = 600 + Math.random() * 800;      // 600..1400 мс
-                    const fallSpeed = 30 + Math.random() * 40;             // 30..70 px/s (медленно, ~22 сек полёт)
-                    const swayAmp = 18 + Math.random() * 27;               // 18..45 px
+                    // Сила торможения в воздухе (drag)
+                    const drag = 0.35 + Math.random() * 0.35; // коэффициент затухания горизонтальной скорости
 
-                    // Параметры трепетания ленточки
-                    const flutterFreq = 0.9 + Math.random() * 1.4;         // частота синуса угла
-                    const flutterPhase = Math.random() * Math.PI * 2;
-                    const flutterWidthFreq = 1.2 + Math.random() * 1.6;    // частота сжатия ширины
-                    const flutterWidthPhase = Math.random() * Math.PI * 2;
-                    const vibrateAmp = 1.5 + Math.random() * 2.5;          // мелкая горизонтальная вибрация
+                    // Индивидуальная скорость плавного падения (35..95 px/сек)
+                    const fallSpeed = 35 + Math.random() * 60;
 
-                    const len = 18 + Math.random() * 14;                   // 18..32 px
-                    const wid = 4 + Math.random() * 2;                     // 4..6 px
+                    // Индивидуальная плавная волна покачивания
+                    const swayAmp = 16 + Math.random() * 26;
+                    const swayFreq = 0.0012 + Math.random() * 0.0012;
+                    const swayPhase = Math.random() * Math.PI * 2;
+
+                    // Медленный плавный поворот
+                    const rotation = Math.random() * Math.PI * 2;
+                    const rotSpeed = (Math.random() - 0.5) * 0.0012;
+
+                    // Размеры ленточки
+                    const len = 18 + Math.random() * 14; // 18..32 px
+                    const wid = 4 + Math.random() * 2;    // 4..6 px
 
                     particles.push({
                         startX: originX,
                         startY: originY,
-                        targetX: targetX,
-                        apexY: apexY,
+                        spawnDelay: spawnDelay,
+                        vx: Math.cos(angle) * initialSpeed,
+                        vy: Math.sin(angle) * initialSpeed,
+                        drag: drag,
+                        fallSpeed: fallSpeed,
+                        swayAmp: swayAmp,
+                        swayFreq: swayFreq,
+                        swayPhase: swayPhase,
+                        rotation: rotation,
+                        rotSpeed: rotSpeed,
                         len: len,
                         wid: wid,
-                        rotation: Math.random() * Math.PI * 2,
-                        rotSpeed: (Math.random() - 0.5) * 0.002,
-                        swayAmp: swayAmp,
-                        swayPhase: Math.random() * Math.PI * 2,
-                        swayFreq: 0.0018 + Math.random() * 0.0014,
-                        launchDuration: launchDuration,
-                        fallSpeed: fallSpeed,
-                        flutterFreq: flutterFreq,
-                        flutterPhase: flutterPhase,
-                        flutterWidthFreq: flutterWidthFreq,
-                        flutterWidthPhase: flutterWidthPhase,
-                        vibrateAmp: vibrateAmp,
+                        x: originX,
+                        y: originY,
+                        // Состояние: 0 = ещё не стартовала, 1 = в полёте, 2 = упала ниже экрана
+                        state: 0,
+                        activeStartTime: 0,
+                        fallStartX: 0,
+                        fallStartY: 0,
                         isLeft: isLeft
                     });
                 }
             }
 
-            // Две хлопушки: снизу-слева и снизу-справа
             spawnBurst(0, H, true, HALF);
             spawnBurst(W, H, false, TOTAL - HALF);
 
-            const DURATION = 22000; // ~22 секунды общего полёта (взлёт 0.6–1.4 с + падение ~20.6 с)
             const startTime = performance.now();
+            // Буфер ожидания после падения последней ленточки — 50 секунд
+            const BUFFER_AFTER_ALL_GONE_MS = 50000;
 
-            function drawRibbon(p, elapsed) {
-                // Трепетание: высокочастотная синусоида по углу + сжатие ширины (как крутящаяся фольга)
-                const flutterAngle = Math.sin(elapsed * 0.001 * p.flutterFreq * 60 + p.flutterPhase) * 0.9;
-                const widthScale = Math.abs(Math.cos(elapsed * 0.001 * p.flutterWidthFreq * 60 + p.flutterWidthPhase));
-                const vibrationX = Math.sin(elapsed * 0.001 * 30 + p.flutterPhase) * p.vibrateAmp;
+            let allGoneAt = null; // timestamp, когда последняя ленточка ушла ниже H+80
 
+            function drawRibbon(p) {
                 ctx.save();
-                ctx.translate(p.x + vibrationX, p.y);
-                ctx.rotate(p.rotation + flutterAngle);
-                // Рисуем спрайт с учетом длины/ширины + сжатия ширины
-                const drawW = p.wid * (0.4 + widthScale * 0.6);
-                const drawH = p.len;
-                // Спрайт 48x48 содержит ленточку шириной ~12 и длиной ~30 -> масштабируем
-                const scaleX = drawW / 12;
-                const scaleY = drawH / 30;
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.rotation);
+                const scaleX = p.wid / 12;
+                const scaleY = p.len / 30;
                 ctx.scale(scaleX, scaleY);
                 ctx.drawImage(ribbonSprite, -SPRITE_SIZE / 2, -SPRITE_SIZE / 2, SPRITE_SIZE, SPRITE_SIZE);
                 ctx.restore();
@@ -2005,45 +2025,91 @@
                 const elapsed = now - startTime;
                 ctx.clearRect(0, 0, W, H);
 
-                let anyVisible = false;
+                let anyStillFalling = false;
 
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
 
-                    if (elapsed < p.launchDuration) {
-                        // Фаза 1: индивидуальный взлёт с easeOutCubic
-                        const t = elapsed / p.launchDuration;
-                        const e = easeOutCubic(t);
-                        p.x = p.startX + (p.targetX - p.startX) * e;
-                        p.y = p.startY + (p.apexY - p.startY) * e;
-                    } else {
-                        // Фаза 2: медленное падение с индивидуальной скоростью
-                        const fallTimeSec = (elapsed - p.launchDuration) / 1000;
-                        const fallDistance = p.fallSpeed * fallTimeSec;
-                        const sway = Math.sin(elapsed * 0.001 * p.swayFreq * 60 + p.swayPhase) * p.swayAmp * 0.5;
-
-                        p.x = p.targetX + sway;
-                        p.y = p.apexY + fallDistance;
+                    // Если ленточка уже упала ниже H+80 — пропускаем отрисовку
+                    if (p.state === 2) {
+                        continue;
                     }
 
-                    // Если ленточка ещё выше нижней границы + 50 — рисуем её на 100% непрозрачной
-                    if (p.y <= H + 50) {
-                        anyVisible = true;
-                        ctx.globalAlpha = 1; // НИКАКОГО fade-out!
-                        drawRibbon(p, elapsed);
+                    // Ждём индивидуальную задержку старта
+                    if (p.state === 0) {
+                        if (elapsed < p.spawnDelay) {
+                            anyStillFalling = true;
+                            continue;
+                        }
+                        // Стартуем: запоминаем время старта
+                        p.state = 1;
+                        p.activeStartTime = elapsed;
+                        p.x = p.startX;
+                        p.y = p.startY;
                     }
 
+                    // В полёте
+                    const dt = (elapsed - p.activeStartTime) / 1000; // секунды с момента старта
+
+                    // Баллистика: горизонтальная скорость затухает (drag), вертикальная — с гравитацией
+                    // Аппроксимация: x = startX + vx * (1 - exp(-drag * dt)) / drag
+                    // y = startY + vy * (1 - exp(-drag * dt)) / drag + 0.5 * g * dt^2 (упрощённо)
+                    const dragFactor = (1 - Math.exp(-p.drag * dt)) / p.drag;
+                    const gravity = 900; // px/s² — подобрано для естественного подъёма и падения
+
+                    let bx = p.startX + p.vx * dragFactor;
+                    let by = p.startY + p.vy * dragFactor + 0.5 * gravity * dt * dt;
+
+                    // Плавное покачивание (Math.sin) — только горизонтальное, плавное
+                    const sway = Math.sin(elapsed * 0.001 * p.swayFreq * 60 + p.swayPhase) * p.swayAmp;
+                    p.x = bx + sway;
+
+                    // Плавное падение: если ленточка уже прошла верхнюю точку (vy_effective стала положительной) —
+                    // добавляем дополнительное плавное опускание со скоростью fallSpeed
+                    // Проверяем достижение верхней точки: вертикальная скорость = vy + gravity * dt > 0
+                    const effectiveVy = p.vy + gravity * dt;
+                    if (effectiveVy > 0) {
+                        // Дополнительное плавное падение с индивидуальной скоростью
+                        const fallDt = dt - (-p.vy / gravity); // время после верхней точки
+                        if (fallDt > 0) {
+                            by += p.fallSpeed * fallDt * 0.5; // плавное опускание
+                        }
+                    }
+                    p.y = by;
+
+                    // Медленный плавный поворот
                     p.rotation += p.rotSpeed * 16;
+
+                    // Проверяем, ушла ли ленточка ниже H+80
+                    if (p.y > H + 80) {
+                        p.state = 2;
+                        continue;
+                    }
+
+                    anyStillFalling = true;
+                    ctx.globalAlpha = 1; // alpha = 1 всегда, без fade-out
+                    drawRibbon(p);
                 }
                 ctx.globalAlpha = 1;
 
-                // Останавливаем цикл только когда ВСЕ ленточки физически улетели за нижний край (y > H + 50)
-                if (anyVisible && elapsed < DURATION) {
+                // Если все ленточки ушли ниже H+80 — запускаем буфер ожидания 50 секунд (если ещё не запущен)
+                if (!anyStillFalling && allGoneAt === null) {
+                    allGoneAt = now;
+                    confettiBufferTimeoutId = setTimeout(() => {
+                        // По истечении 50 секунд буфера — очищаем и скрываем canvas
+                        ctx.clearRect(0, 0, W, H);
+                        canvas.style.display = "none";
+                        if (confettiRafId) {
+                            cancelAnimationFrame(confettiRafId);
+                            confettiRafId = null;
+                        }
+                        confettiBufferTimeoutId = null;
+                    }, BUFFER_AFTER_ALL_GONE_MS);
+                }
+
+                // Продолжаем цикл, пока ленточки ещё в полёте ИЛИ идёт буфер ожидания
+                if (anyStillFalling || (allGoneAt !== null && (now - allGoneAt) < BUFFER_AFTER_ALL_GONE_MS)) {
                     confettiRafId = requestAnimationFrame(tick);
-                } else {
-                    ctx.clearRect(0, 0, W, H);
-                    canvas.style.display = "none";
-                    confettiRafId = null;
                 }
             }
 
