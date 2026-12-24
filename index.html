@@ -574,44 +574,31 @@
             }
         }
         
-        /* НОВОЕ: Штамп-удар медали при повышении ранга (без наклона, с независимым блеском) */
+        /* НОВОЕ: Медаль повышения ранга — плавное уменьшение с гигантского размера за 1с + зацикленный блеск */
         .rank-up-medal-stamp {
             position: absolute;
             top: 13px;
-            right: -45px;
+            right: 105px;
             z-index: 99999 !important;
             pointer-events: none;
             white-space: nowrap;
-            font-size: 4.55rem;
+            font-size: 3.4rem;
             line-height: 1;
             transform-origin: center center;
-            animation: medalStampDropIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards,
-                       medalStampGlowOnly 5s ease-in-out infinite 0.85s;
+            animation: medalGiantShrink 1s cubic-bezier(0.22, 1, 0.36, 1) forwards,
+                       medalStampGlowOnly 5s ease-in-out infinite 1.1s;
         }
 
-        @keyframes medalStampDropIn {
+        @keyframes medalGiantShrink {
             0% {
-                transform: scale(5.5) translateY(-40px);
+                transform: scale(8.5);
                 opacity: 0;
             }
-            45% {
-                transform: scale(0.82) translateY(4px);
-                opacity: 1;
-            }
-            62% {
-                transform: scale(1.12) translateY(-3px);
-                opacity: 1;
-            }
-            78% {
-                transform: scale(0.95) translateY(2px);
-                opacity: 1;
-            }
-            90% {
-                transform: scale(1.03) translateY(-1px);
+            15% {
                 opacity: 1;
             }
             100% {
-                transform: scale(1) translateY(0);
+                transform: scale(1);
                 opacity: 1;
             }
         }
@@ -627,6 +614,21 @@
             48% {
                 filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.5));
             }
+        }
+
+        /* НОВОЕ: Лёгкая тряска экрана при приземлении медали */
+        @keyframes screenImpactShake {
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-4px, 3px); }
+            30% { transform: translate(4px, -3px); }
+            45% { transform: translate(-3px, -2px); }
+            60% { transform: translate(3px, 2px); }
+            75% { transform: translate(-2px, 1px); }
+            90% { transform: translate(1px, -1px); }
+        }
+
+        .screen-impact-shake {
+            animation: screenImpactShake 0.35s ease-out;
         }
         
         .open-btn {
@@ -1475,6 +1477,8 @@
         // НОВОЕ: переменные для контроля анимации хлопушек и буфера ожидания
         let confettiRafId = null;
         let confettiBufferTimeoutId = null;
+        let screenImpactTimeoutId = null;
+        let screenImpactCleanupTimeoutId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1841,6 +1845,21 @@
             flash.style.animation = 'flashAnim 1.5s ease-out forwards';
             win.appendChild(flash);
             setTimeout(() => flash.remove(), 1500);
+
+            // НОВОЕ: лёгкая тряска экрана ровно через 1 секунду после начала анимации медали
+            if (!isNew && upgradedRank) {
+                if (screenImpactTimeoutId) clearTimeout(screenImpactTimeoutId);
+                if (screenImpactCleanupTimeoutId) clearTimeout(screenImpactCleanupTimeoutId);
+                screenImpactTimeoutId = setTimeout(() => {
+                    const sm = document.querySelector(".slot-machine");
+                    if (sm) {
+                        sm.classList.add("screen-impact-shake");
+                        screenImpactCleanupTimeoutId = setTimeout(() => {
+                            sm.classList.remove("screen-impact-shake");
+                        }, 400);
+                    }
+                }, 1000);
+            }
             
             if (isNew) addEternalGlow(item);
             
@@ -1871,7 +1890,7 @@
             updateTabsNotificationState();
         }
 
-        // ==================== НОВОЕ: Хлопушки-ленточки (450 шт, случайная баллистика, плавные, 50с буфер) ====================
+        // ==================== НОВОЕ: Хлопушки-ленточки (450 шт, детерминированная двухфазная траектория) ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
@@ -1930,40 +1949,39 @@
             rctx.closePath();
             rctx.fill();
 
-            // --- ЧАСТИЦЫ: 450 ленточек (по 225 с каждой стороны), настоящая случайная баллистика ---
+            // --- ЧАСТИЦЫ: 450 ленточек (по 225 с каждой стороны), детерминированная двухфазная траектория ---
             const TOTAL = 450;
             const HALF = Math.floor(TOTAL / 2);
             const particles = [];
 
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+
             function spawnBurst(originX, originY, isLeft, count) {
                 for (let i = 0; i < count; i++) {
-                    // Индивидуальная задержка старта 0..450 мс
-                    const spawnDelay = Math.random() * 450;
-
-                    // Случайный угол выстрела вверх-вдиагональ (в сторону центра и на противоположную сторону)
-                    // Из левого угла: угол от ~-85° до ~-35° (вправо-вверх); из правого: от ~-145° до ~-95° (влево-вверх)
-                    let angle;
+                    // Индивидуальная точка раскрытия строго внутри экрана
+                    let targetXRand;
                     if (isLeft) {
-                        angle = -Math.PI * (0.47 + Math.random() * 0.30); // ~-85°..-35° (вверх-вправо)
+                        targetXRand = 0.02 + Math.random() * 0.90; // 2%..92%
                     } else {
-                        angle = -Math.PI * (0.53 + Math.random() * 0.30); // ~-95°..-145° (вверх-влево)
+                        targetXRand = 0.08 + Math.random() * 0.90; // 8%..98%
                     }
+                    const targetX = W * targetXRand;
 
-                    // Случайная начальная сила: от слабых (падают в нижней/средней части) до мощных (долетают до потолка и перелетают)
-                    // Подбираем так, чтобы с учётом гравитации верхняя точка (apex) была в диапазоне ~10..H*0.9
-                    const powerRand = Math.random();
-                    // Сила в px/сек — от 600 до 1800 (при g ~1800 px/s² даст высоту подъёма ~100..900 px)
-                    const initialSpeed = 600 + powerRand * 1200;
+                    // Неравномерное распределение по высоте (2%..82%)
+                    const targetYRand = 0.02 + Math.random() * 0.80;
+                    const targetY = H * targetYRand;
 
-                    // Сила торможения в воздухе (drag)
-                    const drag = 0.35 + Math.random() * 0.35; // коэффициент затухания горизонтальной скорости
+                    // Индивидуальная длительность взлёта (600..1500 мс)
+                    const launchDuration = 600 + Math.random() * 900;
 
-                    // Индивидуальная скорость плавного падения (35..95 px/сек)
-                    const fallSpeed = 35 + Math.random() * 60;
+                    // Индивидуальная скорость плавного падения (38..72 px/s) -> ~22 секунды
+                    const fallSpeed = 38 + Math.random() * 34;
 
                     // Индивидуальная плавная волна покачивания
-                    const swayAmp = 16 + Math.random() * 26;
-                    const swayFreq = 0.0012 + Math.random() * 0.0012;
+                    const swayAmp = 20 + Math.random() * 30;     // 20..50 px
+                    const swayFreq = 1.2 + Math.random() * 1.0;  // 1.2..2.2
                     const swayPhase = Math.random() * Math.PI * 2;
 
                     // Медленный плавный поворот
@@ -1977,10 +1995,9 @@
                     particles.push({
                         startX: originX,
                         startY: originY,
-                        spawnDelay: spawnDelay,
-                        vx: Math.cos(angle) * initialSpeed,
-                        vy: Math.sin(angle) * initialSpeed,
-                        drag: drag,
+                        targetX: targetX,
+                        targetY: targetY,
+                        launchDuration: launchDuration,
                         fallSpeed: fallSpeed,
                         swayAmp: swayAmp,
                         swayFreq: swayFreq,
@@ -1989,13 +2006,6 @@
                         rotSpeed: rotSpeed,
                         len: len,
                         wid: wid,
-                        x: originX,
-                        y: originY,
-                        // Состояние: 0 = ещё не стартовала, 1 = в полёте, 2 = упала ниже экрана
-                        state: 0,
-                        activeStartTime: 0,
-                        fallStartX: 0,
-                        fallStartY: 0,
                         isLeft: isLeft
                     });
                 }
@@ -2005,10 +2015,9 @@
             spawnBurst(W, H, false, TOTAL - HALF);
 
             const startTime = performance.now();
-            // Буфер ожидания после падения последней ленточки — 50 секунд
             const BUFFER_AFTER_ALL_GONE_MS = 50000;
 
-            let allGoneAt = null; // timestamp, когда последняя ленточка ушла ниже H+80
+            let allGoneAt = null;
 
             function drawRibbon(p) {
                 ctx.save();
@@ -2030,63 +2039,31 @@
                 for (let i = 0; i < particles.length; i++) {
                     const p = particles[i];
 
-                    // Если ленточка уже упала ниже H+80 — пропускаем отрисовку
-                    if (p.state === 2) {
-                        continue;
+                    let x, y;
+
+                    if (elapsed < p.launchDuration) {
+                        // Фаза 1: взлёт по дуге easeOutCubic к (targetX, targetY)
+                        const t = elapsed / p.launchDuration;
+                        const e = easeOutCubic(t);
+                        x = p.startX + (p.targetX - p.startX) * e;
+                        y = p.startY + (p.targetY - p.startY) * e;
+                    } else {
+                        // Фаза 2: медленное плавное падение вниз от targetY
+                        const fallTimeSec = (elapsed - p.launchDuration) / 1000;
+                        const sway = Math.sin(fallTimeSec * p.swayFreq + p.swayPhase) * p.swayAmp;
+                        x = p.targetX + sway;
+                        y = p.targetY + p.fallSpeed * fallTimeSec;
                     }
 
-                    // Ждём индивидуальную задержку старта
-                    if (p.state === 0) {
-                        if (elapsed < p.spawnDelay) {
-                            anyStillFalling = true;
-                            continue;
-                        }
-                        // Стартуем: запоминаем время старта
-                        p.state = 1;
-                        p.activeStartTime = elapsed;
-                        p.x = p.startX;
-                        p.y = p.startY;
-                    }
-
-                    // В полёте
-                    const dt = (elapsed - p.activeStartTime) / 1000; // секунды с момента старта
-
-                    // Баллистика: горизонтальная скорость затухает (drag), вертикальная — с гравитацией
-                    // Аппроксимация: x = startX + vx * (1 - exp(-drag * dt)) / drag
-                    // y = startY + vy * (1 - exp(-drag * dt)) / drag + 0.5 * g * dt^2 (упрощённо)
-                    const dragFactor = (1 - Math.exp(-p.drag * dt)) / p.drag;
-                    const gravity = 900; // px/s² — подобрано для естественного подъёма и падения
-
-                    let bx = p.startX + p.vx * dragFactor;
-                    let by = p.startY + p.vy * dragFactor + 0.5 * gravity * dt * dt;
-
-                    // Плавное покачивание (Math.sin) — только горизонтальное, плавное
-                    const sway = Math.sin(elapsed * 0.001 * p.swayFreq * 60 + p.swayPhase) * p.swayAmp;
-                    p.x = bx + sway;
-
-                    // Плавное падение: если ленточка уже прошла верхнюю точку (vy_effective стала положительной) —
-                    // добавляем дополнительное плавное опускание со скоростью fallSpeed
-                    // Проверяем достижение верхней точки: вертикальная скорость = vy + gravity * dt > 0
-                    const effectiveVy = p.vy + gravity * dt;
-                    if (effectiveVy > 0) {
-                        // Дополнительное плавное падение с индивидуальной скоростью
-                        const fallDt = dt - (-p.vy / gravity); // время после верхней точки
-                        if (fallDt > 0) {
-                            by += p.fallSpeed * fallDt * 0.5; // плавное опускание
-                        }
-                    }
-                    p.y = by;
-
-                    // Медленный плавный поворот
-                    p.rotation += p.rotSpeed * 16;
-
-                    // Проверяем, ушла ли ленточка ниже H+80
-                    if (p.y > H + 80) {
-                        p.state = 2;
+                    // Если ленточка ушла ниже H+80 — пропускаем её отрисовку (максимальный FPS)
+                    if (y > H + 80) {
                         continue;
                     }
 
                     anyStillFalling = true;
+                    p.x = x;
+                    p.y = y;
+                    p.rotation += p.rotSpeed * 16;
                     ctx.globalAlpha = 1; // alpha = 1 всегда, без fade-out
                     drawRibbon(p);
                 }
@@ -2096,7 +2073,6 @@
                 if (!anyStillFalling && allGoneAt === null) {
                     allGoneAt = now;
                     confettiBufferTimeoutId = setTimeout(() => {
-                        // По истечении 50 секунд буфера — очищаем и скрываем canvas
                         ctx.clearRect(0, 0, W, H);
                         canvas.style.display = "none";
                         if (confettiRafId) {
