@@ -1804,6 +1804,12 @@
                 activeMedalPortalCleanupTimeoutId = null;
             }
         }
+
+        // НОВОЕ (фикс бага): управление видимостью перенесённой активной медали при переключении вкладок
+        function setActiveMedalPortalVisible(visible) {
+            if (!activeMedalPortalEl) return;
+            activeMedalPortalEl.style.display = visible ? "block" : "none";
+        }
         
         function resetToInitialState() {
             const win = document.getElementById("slotWindow");
@@ -2087,6 +2093,9 @@
             if (dm) dm.style.setProperty("display", "none", "important");
 
             updateTabsNotificationState();
+
+            // НОВОЕ (фикс бага): возвращаем видимость активной медали при возврате на «Кейс»
+            setActiveMedalPortalVisible(true);
         }
 
         // ==================== НОВОЕ: Хлопушки-ленточки (500 шт, широкий выстрел по всему экрану) ====================
@@ -2606,6 +2615,14 @@
                     document.getElementById(id + "Tab").classList.add("active");
                     
                     updateTabsNotificationState();
+
+                    // НОВОЕ (фикс бага): прячем перенесённую активную медаль на всех вкладках, кроме «Кейс»,
+                    // и показываем обратно при возврате на «Кейс»
+                    if (id === "case") {
+                        setActiveMedalPortalVisible(true);
+                    } else {
+                        setActiveMedalPortalVisible(false);
+                    }
                 };
             });
         }
