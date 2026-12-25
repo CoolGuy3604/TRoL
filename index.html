@@ -242,7 +242,7 @@
             overflow: hidden;
         }
 
-        /* НОВОЕ: Вспомогательный класс для гигантской медали (не обрезать её на 1с полёта) */
+        /* НОВОЕ: Вспомогательный класс для гигантской медали (не обрезать её на время полёта) */
         .slot-window.allow-medal-overflow {
             overflow: visible !important;
         }
@@ -613,20 +613,13 @@
             line-height: 1;
             transform-origin: 50% 50% !important;
             animation: medalUnifiedSlam 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            overflow: visible !important;
         }
 
-        /* НОВОЕ (ТЗ №1): Позиции активной медали (совпадают с позициями в столбике) */
-        .rank-up-medal-active.pos-bronze { top: 33px; right: 3px; }
-        .rank-up-medal-active.pos-silver { top: 101px; right: 3px; }
-        .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
-
-        /* НОВОЕ (ТЗ №3): Ускоренное вдвое падение и старт scale(44) */
+        /* НОВОЕ (ТЗ №2): Гигантский старт scale(80) и видимость с первого кадра */
         @keyframes medalUnifiedSlam {
             0% {
-                transform: scale(44);
-                opacity: 0;
-            }
-            10% {
+                transform: scale(80);
                 opacity: 1;
             }
             100% {
@@ -635,16 +628,61 @@
             }
         }
 
-        /* НОВОЕ (ТЗ №4): Новая выразительная бесконечная анимация активной медали (кейс + инвентарь) */
+        /* НОВОЕ (ТЗ №1): Позиции активной медали (совпадают с позициями в столбике) */
+        .rank-up-medal-active.pos-bronze { top: 33px; right: 3px; }
+        .rank-up-medal-active.pos-silver { top: 101px; right: 3px; }
+        .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
+
+        /* НОВОЕ (ТЗ №1): Новая Steam-подобная бесконечная анимация активной медали.
+           БЕЗ изменения размера/масштаба — только пульсация ореола и лёгкий brightness. */
         @keyframes activeMedalAuraLoop {
             0%, 100% {
-                transform: scale(1);
                 filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800)) brightness(1);
             }
             50% {
-                transform: scale(1.14);
-                filter: drop-shadow(0 0 11px var(--rarity-color, #ffc800)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.75)) brightness(1.22);
+                filter: drop-shadow(0 0 12px var(--rarity-color, #ffc800)) drop-shadow(0 0 20px rgba(255, 255, 255, 0.7)) brightness(1.2);
             }
+        }
+
+        /* НОВОЕ (ТЗ №1): Бегущий блик-свайп (Steam-стиль) — накладывается поверх смайла, не меняет его размер */
+        @keyframes medalSteamSweep {
+            0% {
+                left: -160%;
+            }
+            55% {
+                left: 160%;
+            }
+            100% {
+                left: 160%;
+            }
+        }
+
+        /* Общий стиль контейнера для блика: и в кейсе (.rank-up-medal-active), и в инвентаре (.card-rank-medal) */
+        .rank-up-medal-active::after,
+        .card-rank-medal::after {
+            content: "" !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: -160% !important;
+            width: 120% !important;
+            height: 100% !important;
+            background: linear-gradient(
+                110deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0) 35%,
+                var(--rarity-color, #ffc800) 50%,
+                rgba(255, 255, 255, 0) 65%,
+                rgba(255, 255, 255, 0) 100%
+            ) !important;
+            opacity: 0.9 !important;
+            mix-blend-mode: screen !important;
+            pointer-events: none !important;
+            animation: medalSteamSweep 2.2s ease-in-out infinite !important;
+        }
+
+        /* В инвентаре блик должен быть обрезан по границам медальки (круглый) */
+        .card-rank-medal {
+            overflow: hidden !important;
         }
 
         /* НОВОЕ (ТЗ №2): Усиленная тряска экрана 0.42s с амплитудой до 18px */
@@ -1002,7 +1040,8 @@
             display: inline-block;
         }
 
-        /* НОВОЕ (ТЗ №4): Медалька ранга в левом верхнем углу карточки инвентаря — новая анимация activeMedalAuraLoop, старый блик убран */
+        /* НОВОЕ (ТЗ №1): Медалька ранга в левом верхнем углу карточки инвентаря —
+           новая Steam-подобная анимация: пульсация ореола + бегущий блик, БЕЗ изменения размера */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -2793,7 +2832,7 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
-                            // НОВОЕ (ТЗ №4): передаём цвет ранга через --rarity-color для анимации activeMedalAuraLoop
+                            // НОВОЕ (ТЗ №1): передаём цвет ранга через --rarity-color для анимации activeMedalAuraLoop + блик
                             const rankMedalHtml = rankInfo.key !== 'none'
                                 ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
