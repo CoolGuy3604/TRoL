@@ -1505,6 +1505,8 @@
         // НОВОЕ (ТЗ №1): ссылка на перенесённую активную медаль в body (чтобы убрать её при сбросе)
         let activeMedalPortalEl = null;
         let activeMedalPortalCleanupTimeoutId = null;
+        // НОВОЕ (фикс бага): таймер снятия анимации finalPop с .final-item, чтобы при переключении вкладок окно не «переигрывало» появление
+        let finalPopCleanupTimeoutId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1818,6 +1820,12 @@
             // НОВОЕ (ТЗ №1): убираем перенесённую активную медаль из body
             removeActiveMedalPortal();
 
+            // НОВОЕ (фикс бага): сбрасываем таймер снятия finalPop при сбросе окна
+            if (finalPopCleanupTimeoutId) {
+                clearTimeout(finalPopCleanupTimeoutId);
+                finalPopCleanupTimeoutId = null;
+            }
+
             win.innerHTML = `
                 <div class="arrow-top animate" id="arrowTop"></div>
                 <div class="arrow-bottom animate" id="arrowBottom"></div>
@@ -1885,6 +1893,17 @@
             `;
             
             win.innerHTML = content;
+
+            // НОВОЕ (фикс бага): через 500 мс (когда finalPop завершилась) отключаем анимацию у .final-item,
+            // чтобы при уходе с вкладки «Кейс» и возврате окно результата оставалось статичным
+            if (finalPopCleanupTimeoutId) clearTimeout(finalPopCleanupTimeoutId);
+            finalPopCleanupTimeoutId = setTimeout(() => {
+                const finalItemEl = win.querySelector(".final-item");
+                if (finalItemEl) {
+                    finalItemEl.style.animation = "none";
+                }
+                finalPopCleanupTimeoutId = null;
+            }, 500);
 
             const finalImgEl = document.getElementById("finalDropImg");
             if (finalImgEl) {
