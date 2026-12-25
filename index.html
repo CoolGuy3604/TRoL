@@ -616,10 +616,10 @@
             overflow: visible !important;
         }
 
-        /* НОВОЕ (ТЗ №2): Гигантский старт scale(80) и видимость с первого кадра */
+        /* НОВОЕ (ТЗ №2): Гигантский старт scale(240) и видимость с первого кадра */
         @keyframes medalUnifiedSlam {
             0% {
-                transform: scale(80);
+                transform: scale(240);
                 opacity: 1;
             }
             100% {
@@ -633,56 +633,18 @@
         .rank-up-medal-active.pos-silver { top: 101px; right: 3px; }
         .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
 
-        /* НОВОЕ (ТЗ №1): Новая Steam-подобная бесконечная анимация активной медали.
-           БЕЗ изменения размера/масштаба — только пульсация ореола и лёгкий brightness. */
+        /* НОВОЕ (ТЗ №2): Новая бесконечная плавно переливающаяся анимация активной медали.
+           БЕЗ изменения размера/масштаба — только плавная пульсация ореола в цвет ранга + brightness. */
         @keyframes activeMedalAuraLoop {
-            0%, 100% {
+            0% {
                 filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800)) brightness(1);
             }
             50% {
-                filter: drop-shadow(0 0 12px var(--rarity-color, #ffc800)) drop-shadow(0 0 20px rgba(255, 255, 255, 0.7)) brightness(1.2);
-            }
-        }
-
-        /* НОВОЕ (ТЗ №1): Бегущий блик-свайп (Steam-стиль) — накладывается поверх смайла, не меняет его размер */
-        @keyframes medalSteamSweep {
-            0% {
-                left: -160%;
-            }
-            55% {
-                left: 160%;
+                filter: drop-shadow(0 0 14px var(--rarity-color, #ffc800)) drop-shadow(0 0 22px rgba(255, 255, 255, 0.65)) brightness(1.22);
             }
             100% {
-                left: 160%;
+                filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800)) brightness(1);
             }
-        }
-
-        /* Общий стиль контейнера для блика: и в кейсе (.rank-up-medal-active), и в инвентаре (.card-rank-medal) */
-        .rank-up-medal-active::after,
-        .card-rank-medal::after {
-            content: "" !important;
-            position: absolute !important;
-            top: 0 !important;
-            left: -160% !important;
-            width: 120% !important;
-            height: 100% !important;
-            background: linear-gradient(
-                110deg,
-                rgba(255, 255, 255, 0) 0%,
-                rgba(255, 255, 255, 0) 35%,
-                var(--rarity-color, #ffc800) 50%,
-                rgba(255, 255, 255, 0) 65%,
-                rgba(255, 255, 255, 0) 100%
-            ) !important;
-            opacity: 0.9 !important;
-            mix-blend-mode: screen !important;
-            pointer-events: none !important;
-            animation: medalSteamSweep 2.2s ease-in-out infinite !important;
-        }
-
-        /* В инвентаре блик должен быть обрезан по границам медальки (круглый) */
-        .card-rank-medal {
-            overflow: hidden !important;
         }
 
         /* НОВОЕ (ТЗ №2): Усиленная тряска экрана 0.42s с амплитудой до 18px */
@@ -1040,8 +1002,8 @@
             display: inline-block;
         }
 
-        /* НОВОЕ (ТЗ №1): Медалька ранга в левом верхнем углу карточки инвентаря —
-           новая Steam-подобная анимация: пульсация ореола + бегущий блик, БЕЗ изменения размера */
+        /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
+           новая бесконечная плавно переливающаяся анимация, БЕЗ изменения размера */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -1054,7 +1016,7 @@
             display: inline-block !important;
             overflow: hidden !important;
             border-radius: 50% !important;
-            animation: activeMedalAuraLoop 2.4s ease-in-out infinite !important;
+            animation: activeMedalAuraLoop 3s ease-in-out infinite !important;
         }
 
         /* НОВОЕ: Обёртка слова ранга и звёздочки вокруг него в модалке */
@@ -2010,7 +1972,7 @@
                         portalEl.style.height = rect.height + "px";
                         portalEl.style.margin = "0";
                         portalEl.style.zIndex = "999999";
-                        portalEl.style.animation = "activeMedalAuraLoop 2.4s ease-in-out infinite";
+                        portalEl.style.animation = "activeMedalAuraLoop 3s ease-in-out infinite";
                         document.body.appendChild(portalEl);
                         activeMedalPortalEl = portalEl;
                         // Прячем оригинал внутри карточки, чтобы не дублировался
@@ -2832,7 +2794,7 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
-                            // НОВОЕ (ТЗ №1): передаём цвет ранга через --rarity-color для анимации activeMedalAuraLoop + блик
+                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для анимации activeMedalAuraLoop
                             const rankMedalHtml = rankInfo.key !== 'none'
                                 ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
