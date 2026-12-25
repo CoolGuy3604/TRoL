@@ -26,6 +26,12 @@
             color: #eee;
         }
 
+        /* НОВОЕ: Блокировка полосы прокрутки на время анимации медали и землетрясения */
+        html.no-scroll-during-quake,
+        body.no-scroll-during-quake {
+            overflow: hidden !important;
+        }
+
         /* Стили окна входа/регистрации (ПРОЗРАЧНЫЙ ФОН) */
         .auth-overlay {
             position: fixed !important;
@@ -582,8 +588,8 @@
         /* НОВОЕ: Единая бесшовная анимация медали повышения ранга (без дублёра) */
         .rank-up-medal-stamp {
             position: absolute;
-            top: 13px;
-            right: -25px;
+            top: 33px;
+            right: 5px;
             z-index: 99999 !important;
             pointer-events: none;
             white-space: nowrap;
@@ -1501,7 +1507,7 @@
         let spinTextInterval = null;
         let isRankUpScreen = false;
 
-        // НОВОЕ: переменные для контроля анимации хлопушек, буфера ожидания, тряски, трещин
+        // НОВОЕ: переменные для контроля анимации хлопушек, буфера ожидания, тряски, трещин, блокировки скролла
         let confettiRafId = null;
         let confettiBufferTimeoutId = null;
         let screenImpactTimeoutId = null;
@@ -1510,6 +1516,7 @@
         let cracksTimeoutId = null;
         let cracksRevealTimeoutId = null;
         let overflowCleanupTimeoutId = null;
+        let noScrollCleanupTimeoutId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1877,8 +1884,18 @@
             win.appendChild(flash);
             setTimeout(() => flash.remove(), 1500);
 
-            // НОВОЕ: Единая бесшовная анимация медали — allow-medal-overflow на 1с, тряска и трещины на 1000 мс
+            // НОВОЕ: Единая бесшовная анимация медали — allow-medal-overflow на 1с, тряска и трещины на 1000 мс, блокировка скролла на всё время
             if (!isNew && upgradedRank) {
+                // 0) Блокировка скроллбара на всё время эффекта (медаль + землетрясение)
+                document.documentElement.classList.add("no-scroll-during-quake");
+                document.body.classList.add("no-scroll-during-quake");
+                if (noScrollCleanupTimeoutId) clearTimeout(noScrollCleanupTimeoutId);
+                noScrollCleanupTimeoutId = setTimeout(() => {
+                    document.documentElement.classList.remove("no-scroll-during-quake");
+                    document.body.classList.remove("no-scroll-during-quake");
+                    noScrollCleanupTimeoutId = null;
+                }, 1800);
+
                 // 1) Разрешаем overflow у .slot-window, чтобы гигантская медаль не обрезалась
                 win.classList.add("allow-medal-overflow");
                 if (overflowCleanupTimeoutId) clearTimeout(overflowCleanupTimeoutId);
