@@ -584,25 +584,47 @@
                 filter: drop-shadow(0 0 5px rgba(0,0,0,0.5));
             }
         }
-        
-        /* НОВОЕ: Единая бесшовная анимация медали повышения ранга (без дублёра) */
+
+        /* НОВОЕ (ТЗ №1): Столбик медалей. Статичные прошлые медали — .rank-up-medal-stamp */
         .rank-up-medal-stamp {
             position: absolute;
             top: 33px;
-            right: 5px;
+            right: 3px;
             z-index: 99999 !important;
             pointer-events: none;
             white-space: nowrap;
             font-size: 3.4rem;
             line-height: 1;
+            transform: rotate(0deg) !important;
             transform-origin: 50% 50% !important;
-            animation: medalUnifiedSlam 1s cubic-bezier(0.22, 1, 0.36, 1) forwards,
-                       medalStampGlowOnly 5s ease-in-out infinite 1.05s;
         }
 
+        /* НОВОЕ (ТЗ №1): Позиции статичных медалей в столбике */
+        .rank-up-medal-stamp.pos-bronze { top: 33px; right: 3px; }
+        .rank-up-medal-stamp.pos-silver { top: 101px; right: 3px; }
+        .rank-up-medal-stamp.pos-gold   { top: 169px; right: 3px; }
+
+        /* НОВОЕ (ТЗ №2, №3): Новая актуальная медаль — летит с гигантского размера, z-index выше трещин */
+        .rank-up-medal-active {
+            position: absolute;
+            z-index: 999999 !important;
+            pointer-events: none;
+            white-space: nowrap;
+            font-size: 3.4rem;
+            line-height: 1;
+            transform-origin: 50% 50% !important;
+            animation: medalUnifiedSlam 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* НОВОЕ (ТЗ №1): Позиции активной медали (совпадают с позициями в столбике) */
+        .rank-up-medal-active.pos-bronze { top: 33px; right: 3px; }
+        .rank-up-medal-active.pos-silver { top: 101px; right: 3px; }
+        .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
+
+        /* НОВОЕ (ТЗ №3): Ускоренное вдвое падение и старт scale(44) */
         @keyframes medalUnifiedSlam {
             0% {
-                transform: scale(22);
+                transform: scale(44);
                 opacity: 0;
             }
             10% {
@@ -614,34 +636,32 @@
             }
         }
 
-        /* Отдельная анимация блеска ТОЛЬКО через filter (не трогает transform) */
-        @keyframes medalStampGlowOnly {
-            0%, 20%, 100% {
-                filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.5));
+        /* НОВОЕ (ТЗ №4): Новая выразительная бесконечная анимация активной медали (кейс + инвентарь) */
+        @keyframes activeMedalAuraLoop {
+            0%, 100% {
+                transform: scale(1);
+                filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800)) brightness(1);
             }
-            32% {
-                filter: drop-shadow(0 0 18px var(--rarity-color)) drop-shadow(0 0 32px var(--rarity-color));
-            }
-            48% {
-                filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.5));
+            50% {
+                transform: scale(1.14);
+                filter: drop-shadow(0 0 11px var(--rarity-color, #ffc800)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.75)) brightness(1.22);
             }
         }
 
-        /* НОВОЕ: Усиленная тряска экрана при ударе медали */
+        /* НОВОЕ (ТЗ №2): Усиленная тряска экрана 0.42s с амплитудой до 18px */
         @keyframes screenImpactShake {
             0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            10% { transform: translate(-10px, 7px) rotate(-0.4deg); }
-            20% { transform: translate(10px, -8px) rotate(0.4deg); }
-            30% { transform: translate(-9px, -6px) rotate(-0.3deg); }
-            40% { transform: translate(8px, 7px) rotate(0.3deg); }
-            50% { transform: translate(-7px, 5px) rotate(-0.2deg); }
-            60% { transform: translate(6px, -5px) rotate(0.2deg); }
-            72% { transform: translate(-4px, 3px) rotate(-0.1deg); }
-            85% { transform: translate(3px, -2px) rotate(0.1deg); }
+            12% { transform: translate(-18px, 13px) rotate(-0.7deg); }
+            25% { transform: translate(17px, -14px) rotate(0.7deg); }
+            38% { transform: translate(-14px, -10px) rotate(-0.5deg); }
+            52% { transform: translate(12px, 11px) rotate(0.4deg); }
+            66% { transform: translate(-8px, 6px) rotate(-0.3deg); }
+            80% { transform: translate(5px, -4px) rotate(0.15deg); }
+            92% { transform: translate(-2px, 2px) rotate(-0.05deg); }
         }
 
         .screen-impact-shake {
-            animation: screenImpactShake 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+            animation: screenImpactShake 0.42s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         /* НОВОЕ: Трещины вокруг места удара медали */
@@ -983,7 +1003,7 @@
             display: inline-block;
         }
 
-        /* НОВОЕ: Медалька ранга в левом верхнем углу карточки инвентаря (с бегущим блеском) */
+        /* НОВОЕ (ТЗ №4): Медалька ранга в левом верхнем углу карточки инвентаря — новая анимация activeMedalAuraLoop, старый блик убран */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -996,42 +1016,7 @@
             display: inline-block !important;
             overflow: hidden !important;
             border-radius: 50% !important;
-            animation: medalIconGlintPulse 6s linear infinite !important;
-        }
-
-        .card-rank-medal::after {
-            content: "" !important;
-            position: absolute !important;
-            top: 0 !important;
-            left: -140% !important;
-            width: 90% !important;
-            height: 100% !important;
-            background: linear-gradient(
-                110deg,
-                rgba(255, 255, 255, 0) 0%,
-                rgba(255, 255, 255, 0.85) 50%,
-                rgba(255, 255, 255, 0) 100%
-            ) !important;
-            animation: medalIconGlintSweep 6s linear infinite !important;
-            pointer-events: none !important;
-        }
-
-        @keyframes medalIconGlintSweep {
-            0%, 82% {
-                left: -140%;
-            }
-            100% {
-                left: 160%;
-            }
-        }
-
-        @keyframes medalIconGlintPulse {
-            0%, 82%, 100% {
-                filter: brightness(1);
-            }
-            91% {
-                filter: brightness(1.35) drop-shadow(0 0 4px rgba(255, 255, 255, 0.7));
-            }
+            animation: activeMedalAuraLoop 2.4s ease-in-out infinite !important;
         }
 
         /* НОВОЕ: Обёртка слова ранга и звёздочки вокруг него в модалке */
@@ -1517,6 +1502,9 @@
         let cracksRevealTimeoutId = null;
         let overflowCleanupTimeoutId = null;
         let noScrollCleanupTimeoutId = null;
+        // НОВОЕ (ТЗ №1): ссылка на перенесённую активную медаль в body (чтобы убрать её при сбросе)
+        let activeMedalPortalEl = null;
+        let activeMedalPortalCleanupTimeoutId = null;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1804,11 +1792,26 @@
             const centerHighlight = document.getElementById('centerHighlight');
             if (centerHighlight) centerHighlight.style.display = 'flex';
         }
+
+        // НОВОЕ (ТЗ №1): очистка перенесённой в body активной медали
+        function removeActiveMedalPortal() {
+            if (activeMedalPortalEl) {
+                activeMedalPortalEl.remove();
+                activeMedalPortalEl = null;
+            }
+            if (activeMedalPortalCleanupTimeoutId) {
+                clearTimeout(activeMedalPortalCleanupTimeoutId);
+                activeMedalPortalCleanupTimeoutId = null;
+            }
+        }
         
         function resetToInitialState() {
             const win = document.getElementById("slotWindow");
             const btn = document.getElementById("openCaseBtn");
             
+            // НОВОЕ (ТЗ №1): убираем перенесённую активную медаль из body
+            removeActiveMedalPortal();
+
             win.innerHTML = `
                 <div class="arrow-top animate" id="arrowTop"></div>
                 <div class="arrow-bottom animate" id="arrowBottom"></div>
@@ -1841,11 +1844,26 @@
             hideCenterHighlight();
             
             let rarityName = getRarityName(item.rarityKey).toUpperCase();
-            
-            // НОВОЕ: штамп-медаль при повышении ранга (только для повтора с повышением ранга)
-            const stampHtml = (!isNew && upgradedRank)
-                ? `<div class="rank-up-medal-stamp" style="--rarity-color: ${upgradedRank.color};">${upgradedRank.emoji}</div>`
-                : '';
+
+            // НОВОЕ (ТЗ №1): столбик медалей. Прошлые медали — статично, актуальная — с классом .rank-up-medal-active.
+            let stampHtml = '';
+            if (!isNew && upgradedRank) {
+                if (upgradedRank.key === 'silver') {
+                    // Прошлая бронза — статично
+                    stampHtml += `<div class="rank-up-medal-stamp pos-bronze">🥉</div>`;
+                    // Актуальное серебро — летит
+                    stampHtml += `<div class="rank-up-medal-active pos-silver" style="--rarity-color: ${upgradedRank.color};">🥈</div>`;
+                } else if (upgradedRank.key === 'gold') {
+                    // Прошлые бронза и серебро — статично
+                    stampHtml += `<div class="rank-up-medal-stamp pos-bronze">🥉</div>`;
+                    stampHtml += `<div class="rank-up-medal-stamp pos-silver">🥈</div>`;
+                    // Актуальное золото — летит
+                    stampHtml += `<div class="rank-up-medal-active pos-gold" style="--rarity-color: ${upgradedRank.color};">🥇</div>`;
+                } else {
+                    // Бронза
+                    stampHtml += `<div class="rank-up-medal-active pos-bronze" style="--rarity-color: ${upgradedRank.color};">🥉</div>`;
+                }
+            }
 
             let content = `
                 <div class="center-indicator"></div>
@@ -1884,9 +1902,10 @@
             win.appendChild(flash);
             setTimeout(() => flash.remove(), 1500);
 
-            // НОВОЕ: Единая бесшовная анимация медали — allow-medal-overflow на 1с, тряска и трещины на 1000 мс, блокировка скролла на всё время
+            // НОВОЕ (ТЗ №1–№4): Единая бесшовная анимация активной медали — приземление 500 мс,
+            // тряска 0.42s, трещины в цвет ранга, перенос активной медали в body поверх трещин.
             if (!isNew && upgradedRank) {
-                // 0) Блокировка скроллбара на всё время эффекта (медаль + землетрясение)
+                // 0) Блокировка скроллбара на всё время эффекта — 1100 мс с начала анимации
                 document.documentElement.classList.add("no-scroll-during-quake");
                 document.body.classList.add("no-scroll-during-quake");
                 if (noScrollCleanupTimeoutId) clearTimeout(noScrollCleanupTimeoutId);
@@ -1894,27 +1913,50 @@
                     document.documentElement.classList.remove("no-scroll-during-quake");
                     document.body.classList.remove("no-scroll-during-quake");
                     noScrollCleanupTimeoutId = null;
-                }, 1800);
+                }, 1100);
 
-                // 1) Разрешаем overflow у .slot-window, чтобы гигантская медаль не обрезалась
+                // 1) Разрешаем overflow у .slot-window, чтобы гигантская медаль не обрезалась (520 мс)
                 win.classList.add("allow-medal-overflow");
                 if (overflowCleanupTimeoutId) clearTimeout(overflowCleanupTimeoutId);
                 overflowCleanupTimeoutId = setTimeout(() => {
                     win.classList.remove("allow-medal-overflow");
                     overflowCleanupTimeoutId = null;
-                }, 1050);
+                }, 520);
 
-                // 2) Через 1050 мс (когда падение завершилось) на медали оставляем только зацикленный блеск
+                // 2) Через 500 мс (приземление):
+                //    - переключаем анимацию активной медали на бесконечную activeMedalAuraLoop
+                //    - переносим активную медаль в body (position: fixed), чтобы она была строго ПОВЕРХ трещин
+                //    - запускаем тряску .screen-impact-shake на .app (450 мс)
+                //    - запускаем SVG-трещины в цвет ранга, центрированные на активной медали
                 if (medalSettleTimeoutId) clearTimeout(medalSettleTimeoutId);
                 medalSettleTimeoutId = setTimeout(() => {
-                    const medalEl = win.querySelector(".rank-up-medal-stamp");
-                    if (medalEl) {
-                        medalEl.style.animation = "medalStampGlowOnly 5s ease-in-out infinite";
+                    const activeEl = win.querySelector(".rank-up-medal-active");
+                    if (activeEl) {
+                        // Позиционируем активную медаль в body поверх трещин
+                        const rect = activeEl.getBoundingClientRect();
+                        const portalEl = document.createElement("div");
+                        portalEl.className = "rank-up-medal-active";
+                        portalEl.textContent = activeEl.textContent;
+                        portalEl.style.setProperty("--rarity-color", upgradedRank.color);
+                        portalEl.style.position = "fixed";
+                        portalEl.style.left = rect.left + "px";
+                        portalEl.style.top = rect.top + "px";
+                        portalEl.style.right = "auto";
+                        portalEl.style.bottom = "auto";
+                        portalEl.style.width = rect.width + "px";
+                        portalEl.style.height = rect.height + "px";
+                        portalEl.style.margin = "0";
+                        portalEl.style.zIndex = "999999";
+                        portalEl.style.animation = "activeMedalAuraLoop 2.4s ease-in-out infinite";
+                        document.body.appendChild(portalEl);
+                        activeMedalPortalEl = portalEl;
+                        // Прячем оригинал внутри карточки, чтобы не дублировался
+                        activeEl.style.visibility = "hidden";
                     }
                     medalSettleTimeoutId = null;
-                }, 1050);
+                }, 500);
 
-                // 3) Усиленная тряска экрана на отметке 1000 мс
+                // 3) Усиленная тряска экрана 0.42s на отметке 500 мс, снимаем через 450 мс
                 if (screenImpactTimeoutId) clearTimeout(screenImpactTimeoutId);
                 if (screenImpactCleanupTimeoutId) clearTimeout(screenImpactCleanupTimeoutId);
                 screenImpactTimeoutId = setTimeout(() => {
@@ -1924,17 +1966,17 @@
                         screenImpactCleanupTimeoutId = setTimeout(() => {
                             appEl.classList.remove("screen-impact-shake");
                             screenImpactCleanupTimeoutId = null;
-                        }, 700);
+                        }, 450);
                     }
                     screenImpactTimeoutId = null;
-                }, 1000);
+                }, 500);
 
-                // 4) SVG-трещины в цвет редкости выпавшего предмета на отметке 1000 мс
+                // 4) SVG-трещины в цвет нового ранга, центр — геометрический центр активной медали
                 if (cracksTimeoutId) clearTimeout(cracksTimeoutId);
                 if (cracksRevealTimeoutId) clearTimeout(cracksRevealTimeoutId);
                 cracksTimeoutId = setTimeout(() => {
-                    const itemRarityColor = getItemRarity(item).color;
-                    const targetMedal = win.querySelector(".rank-up-medal-stamp");
+                    const itemRankColor = upgradedRank.color;
+                    const targetMedal = activeMedalPortalEl || win.querySelector(".rank-up-medal-active");
                     let cx = window.innerWidth / 2;
                     let cy = window.innerHeight / 2;
                     if (targetMedal) {
@@ -1949,12 +1991,12 @@
                     crackWrap.style.top = (cy - 170) + "px";
                     crackWrap.style.width = "340px";
                     crackWrap.style.height = "340px";
-                    crackWrap.style.zIndex = "9999997";
+                    crackWrap.style.zIndex = "999990";
                     crackWrap.style.pointerEvents = "none";
                     crackWrap.style.opacity = "1";
 
-                    let cracksSvg = `<svg width="340" height="340" viewBox="-170 -170 340 340" xmlns="http://www.w3.org/2000/svg" style="overflow: visible; filter: drop-shadow(0 0 6px ${itemRarityColor});">`;
-                    cracksSvg += `<g fill="none" stroke="${itemRarityColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="1">`;
+                    let cracksSvg = `<svg width="340" height="340" viewBox="-170 -170 340 340" xmlns="http://www.w3.org/2000/svg" style="overflow: visible; filter: drop-shadow(0 0 6px ${itemRankColor});">`;
+                    cracksSvg += `<g fill="none" stroke="${itemRankColor}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity="1">`;
 
                     const rays = [
                         [[0,0],[28,-22],[56,-18],[86,-52],[128,-58]],
@@ -2015,7 +2057,7 @@
                     setTimeout(() => {
                         if (crackWrap && crackWrap.parentNode) crackWrap.remove();
                     }, 3150);
-                }, 1000);
+                }, 500);
             }
             
             if (isNew) addEternalGlow(item);
@@ -2716,8 +2758,9 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
+                            // НОВОЕ (ТЗ №4): передаём цвет ранга через --rarity-color для анимации activeMedalAuraLoop
                             const rankMedalHtml = rankInfo.key !== 'none'
-                                ? `<span class="card-rank-medal">${rankInfo.emoji}</span>`
+                                ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
                             
                             let card = document.createElement('div');
