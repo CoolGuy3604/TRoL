@@ -645,14 +645,14 @@
         }
 
         /* НОВОЕ (ТЗ №2): «Дыхание» ореола для ИНВЕНТАРЯ (.card-rank-medal).
-           Компактнее по радиусу, но НАСЫЩЕННЕЕ по цвету ранга (три цветных слоя вплотную к медали).
+           Компактнее по радиусу (максимум 10px, вдвое меньше), НАСЫЩЕННЕЕ по цвету (4 слоя на пике).
            Без brightness, без transform. */
         @keyframes medalBreathInventory {
             0%, 100% {
-                filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800)) drop-shadow(0 0 8px var(--rarity-color, #ffc800));
+                filter: drop-shadow(0 0 2px var(--rarity-color, #ffc800)) drop-shadow(0 0 4px var(--rarity-color, #ffc800)) drop-shadow(0 0 6px var(--rarity-color, #ffc800));
             }
             50% {
-                filter: drop-shadow(0 0 6px var(--rarity-color, #ffc800)) drop-shadow(0 0 12px var(--rarity-color, #ffc800)) drop-shadow(0 0 20px var(--rarity-color, #ffc800));
+                filter: drop-shadow(0 0 2px var(--rarity-color, #ffc800)) drop-shadow(0 0 4px var(--rarity-color, #ffc800)) drop-shadow(0 0 6px var(--rarity-color, #ffc800)) drop-shadow(0 0 10px var(--rarity-color, #ffc800));
             }
         }
 
@@ -1138,7 +1138,9 @@
             overflow: visible !important;
         }
 
-        /* ЭФФЕКТ ХОВЕРА СТРОГО ДЛЯ ИНВЕНТАРЯ (Исключаем Коллекцию) */
+        /* ЭФФЕКТ ХОВЕРА СТРОГО ДЛЯ ИНВЕНТАРЯ (Исключаем Коллекцию).
+           ФИКС (ТЗ №2): z-index 0 (было -1) + border-radius 16px — подложка рисуется
+           НАД фоном карточки, ПОД контентом и НЕ вылезает за скруглённую рамку. */
         .item-card:not(#collectionContainer *)::before {
             content: "" !important;
             position: absolute !important;
@@ -1149,7 +1151,8 @@
             background: #1e2540 !important;
             opacity: 0 !important;
             transition: opacity 0.2s ease !important;
-            z-index: -1 !important;
+            z-index: 0 !important;
+            border-radius: 16px !important;
         }
 
         .item-card:not(#collectionContainer *):hover::before {
