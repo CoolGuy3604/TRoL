@@ -1123,6 +1123,41 @@
             }
         }
 
+        /* НОВОЕ (ТЗ №2 п.2): Блик по тексту «ПОВЫШЕНИЕ!..» в плашке вердикта.
+           3 секунды блик + 5 секунд пауза = цикл 8s, бесконечно.
+           Блик цветом актуального ранга (--rank-color), НЕ белый. */
+        .rank-up-verdict-text {
+            display: inline-block;
+            font-weight: bold;
+            color: var(--rank-color, #ffffff);
+            background: linear-gradient(
+                110deg,
+                var(--rank-color, #ffffff) 0%,
+                var(--rank-color, #ffffff) 40%,
+                var(--rank-color, #ffffff) 50%,
+                var(--rank-color, #ffffff) 60%,
+                var(--rank-color, #ffffff) 100%
+            );
+            background-size: 250% 100%;
+            background-position: 120% 0;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: rankUpVerdictGlintAnim 8s linear infinite;
+        }
+
+        /* 0-37.5% (3s) — блик проходит; 37.5-100% (5s) — пауза, блик стоит на месте */
+        @keyframes rankUpVerdictGlintAnim {
+            0% {
+                background-position: 120% 0;
+            }
+            37.5% {
+                background-position: -40% 0;
+            }
+            100% {
+                background-position: -40% 0;
+            }
+        }
+
         /* Базовый контейнер карточки */
         .slot-item, .item-card {
             position: relative !important;
@@ -1193,6 +1228,50 @@
         .tab-btn-alert-border {
             border: 3px solid #ff1414 !important;
             box-shadow: 0 0 10px rgba(255, 20, 20, 0.4) !important;
+        }
+
+        /* НОВОЕ (ТЗ №3): Изолированный слой для воздушных шариков.
+           Абсолютно поверх всего, но не влияет на верстку (pointer-events управляется из JS). */
+        #balloonLayer {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 999999998 !important;
+            pointer-events: none !important;
+            overflow: hidden !important;
+        }
+        #balloonLayer canvas {
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100% !important;
+            height: 100% !important;
+            pointer-events: none !important;
+        }
+        #balloonLayer canvas.balloon-pop-confetti {
+            z-index: 1 !important;
+        }
+        .balloon-dom-item {
+            position: absolute !important;
+            width: 90px !important;
+            height: 120px !important;
+            pointer-events: auto !important;
+            cursor: grab !important;
+            user-select: none !important;
+            touch-action: none !important;
+            will-change: transform !important;
+        }
+        .balloon-dom-item.dragging {
+            cursor: grabbing !important;
+        }
+        .balloon-dom-item svg {
+            display: block !important;
+            width: 100% !important;
+            height: 100% !important;
+            pointer-events: none !important;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35));
         }
     </style>
 </head>
@@ -1300,6 +1379,11 @@
     <!-- НОВОЕ: Изолированный Canvas-слой для хлопушек с ленточками-серпантином -->
     <canvas id="rankConfettiCanvas" style="position: fixed !important; top: 0 !important; left: 0 !important; width: 100vw !important; height: 100vh !important; pointer-events: none !important; z-index: 9999999 !important; display: none;"></canvas>
 
+    <!-- НОВОЕ (ТЗ №3): Изолированный слой для воздушных шариков. -->
+    <div id="balloonLayer">
+        <canvas id="balloonPopConfettiCanvas" class="balloon-pop-confetti"></canvas>
+    </div>
+
     <script type="module">
         // ==================== ПОДКЛЮЧЕНИЕ FIREBASE ====================
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -1336,6 +1420,18 @@
 
         const clickAudio = createPreloadedAudio('click.mp3');
 
+        // НОВОЕ (ТЗ №1А): Звук выстрела хлопушки. Путь — рядом с остальными звуками (корень сайта).
+        const hlopushkaAudio = createPreloadedAudio('hlopushka.mp3');
+
+        // НОВОЕ (ТЗ №3): Пул звуков лопанья шариков. Путь — рядом с остальными звуками (корень сайта).
+        const BALLOON_POP_SOUNDS_FILES = [
+            'sharik1.mp3', 'sharik2.mp3', 'sharik3.mp3', 'sharik4.mp3', 'sharik5.mp3',
+            'sharik6.mp3', 'sharik7.mp3', 'sharik8.mp3', 'sharik9.mp3', 'sharik10.mp3',
+            'sharik11.mp3', 'sharik12.mp3', 'sharik13.mp3', 'sharik14.mp3', 'sharik15.mp3',
+            'sharik16.mp3', 'sharik17.mp3', 'sharik18.mp3', 'sharik19.mp3', 'sharik20.mp3'
+        ];
+        const BALLOON_POP_SOUNDS = BALLOON_POP_SOUNDS_FILES.map(file => createPreloadedAudio(file));
+
         // Звуки для НОВЫХ предметов по редкостям
         const RARITY_SOUNDS = {
             common: createPreloadedAudio('obichnii.mp3'),
@@ -1361,26 +1457,25 @@
         // Собираем абсолютно все звуки в единый массив для фонового прогрева памяти
         const ALL_APP_SOUNDS = [
             clickAudio,
+            hlopushkaAudio,
+            ...BALLOON_POP_SOUNDS,
             ...Object.values(RARITY_SOUNDS),
             ...DUPLICATE_SOUNDS,
             ...Object.values(TAB_SOUNDS)
         ];
 
         // Умная функция фонового кэширования звуков (прогрев аудио-контекста браузера)
-        // Вызывается автоматически при первой загрузке страницы, исключая задержки "холодного старта"
         function warmUpAndCacheSounds() {
             console.log("🎵 Запуск фонового кэширования аудио-движка...");
             ALL_APP_SOUNDS.forEach(audio => {
-                audio.volume = 0; // Полная тишина, чтобы пользователь ничего не услышал
-                // Микро-запуск для принудительного удержания байтов файла в оперативной памяти компьютера
+                audio.volume = 0;
                 const playPromise = audio.play();
                 if (playPromise !== undefined) {
                     playPromise.then(() => {
                         audio.pause();
                         audio.currentTime = 0;
-                        audio.volume = currentVolume; // Возвращаем рабочую громкость
+                        audio.volume = currentVolume;
                     }).catch(() => {
-                        // Игнорируем блокировки автоплея браузера, файлы все равно останутся в кэше
                         audio.volume = currentVolume;
                     });
                 }
@@ -1407,8 +1502,6 @@
         };
 
         // ==================== НОВОЕ: СИСТЕМА РАНГОВ ПРЕДМЕТОВ ====================
-        // Пороги по количеству повторов (duplicatesCount) для каждой редкости отдельно.
-        // Легко менять числа для каждой редкости в будущем.
         const RANK_THRESHOLDS = {
             common:    { bronze: 2, silver: 3, gold: 4 },
             rare:      { bronze: 2, silver: 3, gold: 4 },
@@ -1418,7 +1511,6 @@
             legendary: { bronze: 2, silver: 3, gold: 4 }
         };
 
-        // Возвращает объект ранга для предмета по его редкости и числу повторов
         function getItemRank(item, duplicatesCount = 0) {
             const rarityKey = item && item.rarityKey ? item.rarityKey : 'common';
             const thresholds = RANK_THRESHOLDS[rarityKey] || RANK_THRESHOLDS.common;
@@ -1436,7 +1528,7 @@
             return { key: 'none', name: '–', emoji: '', color: '#ffffff' };
         }
 
-        // ===== НОВЫЙ МАССИВ ITEMS: ПОЛНАЯ ОЧИСТКА ОТ СТАРЫХ ТЕСТОВЫХ ПРЕДМЕТОВ =====
+        // ===== МАССИВ ITEMS =====
         const ITEMS = [
             { id: 1, name: "Счастливы вместе", img: "images/schastlivivmeste.png", rarityKey: "legendary", description: "Тот самый вечер, когда Солнышко с Котеночком впервые ощутили на вкус каплю безграничной свободы и полного отсутствия в их жизнях родителей. А еще арендовали Вуш-самокаты и перекатали всю центральную набережную на**й" }
         ];
@@ -1513,7 +1605,6 @@
         let spinTextInterval = null;
         let isRankUpScreen = false;
 
-        // НОВОЕ: переменные для контроля анимации хлопушек, буфера ожидания, тряски, трещин, блокировки скролла
         let confettiRafId = null;
         let confettiBufferTimeoutId = null;
         let screenImpactTimeoutId = null;
@@ -1523,11 +1614,25 @@
         let cracksRevealTimeoutId = null;
         let overflowCleanupTimeoutId = null;
         let noScrollCleanupTimeoutId = null;
-        // НОВОЕ (ТЗ №1): ссылка на перенесённую активную медаль в body (чтобы убрать её при сбросе)
         let activeMedalPortalEl = null;
         let activeMedalPortalCleanupTimeoutId = null;
-        // НОВОЕ (фикс бага): таймер снятия анимации finalPop с .final-item, чтобы при переключении вкладок окно не «переигрывало» появление
         let finalPopCleanupTimeoutId = null;
+
+        // НОВОЕ (ТЗ №3): переменные для шариков
+        let balloonLayerEl = null;
+        let balloonPhysicsRafId = null;
+        let balloonSpawnTimeoutId = null;
+        const BALLOONS = []; // { el, x, y, vx, vy, radius, dragging, settled, bounceCount, pop... }
+        const BALLOON_COUNT = 6;
+        const BALLOON_W = 90;
+        const BALLOON_H = 120;
+
+        // НОВОЕ (ТЗ №3): конфетти от лопнувших шариков — отдельный canvas, отдельная логика
+        let popConfettiRafId = null;
+        let popConfettiParticles = [];
+        let popConfettiCtx = null;
+        let popConfettiCanvas = null;
+        let popConfettiDpr = 1;
 
         let extendedStats = {
             totalRollsEver: 0,
@@ -1629,7 +1734,6 @@
                     if (!extendedStats.itemClicks) extendedStats.itemClicks = {};
                     if (!extendedStats.itemRollCounters) extendedStats.itemRollCounters = {};
                     
-                    // 🔒 БРОНЕБОЙНАЯ ЗАЩИТА FIREBASE: Фильтрация инвентаря от старых ID, которых больше нет в ITEMS
                     inventory = inventory.filter(invItem => ITEMS.some(actualItem => actualItem.id === invItem.id));
                     
                     console.log("🟢 Данные пользователя успешно загружены из облака Firebase.");
@@ -1816,7 +1920,6 @@
             if (centerHighlight) centerHighlight.style.display = 'flex';
         }
 
-        // НОВОЕ (ТЗ №1): очистка перенесённой в body активной медали
         function removeActiveMedalPortal() {
             if (activeMedalPortalEl) {
                 activeMedalPortalEl.remove();
@@ -1828,24 +1931,387 @@
             }
         }
 
-        // НОВОЕ (фикс бага): управление видимостью перенесённой активной медали при переключении вкладок
         function setActiveMedalPortalVisible(visible) {
             if (!activeMedalPortalEl) return;
             activeMedalPortalEl.style.display = visible ? "block" : "none";
         }
-        
+
+        // ==================== НОВОЕ (ТЗ №3): ВОЗДУШНЫЕ ШАРИКИ ====================
+        function ensureBalloonLayerSetup() {
+            if (!balloonLayerEl) {
+                balloonLayerEl = document.getElementById("balloonLayer");
+            }
+            if (!popConfettiCanvas) {
+                popConfettiCanvas = document.getElementById("balloonPopConfettiCanvas");
+                if (popConfettiCanvas) {
+                    popConfettiCtx = popConfettiCanvas.getContext("2d");
+                    resizePopConfettiCanvas();
+                    window.addEventListener("resize", resizePopConfettiCanvas);
+                }
+            }
+        }
+
+        function resizePopConfettiCanvas() {
+            if (!popConfettiCanvas) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+            popConfettiDpr = dpr;
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+            popConfettiCanvas.width = Math.floor(W * dpr);
+            popConfettiCanvas.height = Math.floor(H * dpr);
+            if (popConfettiCtx) {
+                popConfettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        }
+
+        function makeBalloonSvg(color) {
+            const c = color;
+            return `
+                <svg viewBox="0 0 90 120" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="bg-${c.replace('#','')}" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+                            <stop offset="35%" stop-color="${c}" stop-opacity="1"/>
+                            <stop offset="100%" stop-color="${c}" stop-opacity="1"/>
+                        </radialGradient>
+                    </defs>
+                    <ellipse cx="45" cy="45" rx="36" ry="42" fill="url(#bg-${c.replace('#','')})"/>
+                    <ellipse cx="33" cy="30" rx="10" ry="14" fill="rgba(255,255,255,0.35)"/>
+                    <polygon points="45,87 39,97 51,97" fill="${c}"/>
+                    <path d="M45,97 Q40,108 45,118" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+                </svg>
+            `;
+        }
+
+        function clearBalloons() {
+            if (balloonSpawnTimeoutId) {
+                clearTimeout(balloonSpawnTimeoutId);
+                balloonSpawnTimeoutId = null;
+            }
+            if (balloonPhysicsRafId) {
+                cancelAnimationFrame(balloonPhysicsRafId);
+                balloonPhysicsRafId = null;
+            }
+            for (let i = 0; i < BALLOONS.length; i++) {
+                const b = BALLOONS[i];
+                if (b && b.el && b.el.parentNode) b.el.parentNode.removeChild(b.el);
+            }
+            BALLOONS.length = 0;
+            // Очистка слоя от возможных «осиротевших» dom-нод
+            if (balloonLayerEl) {
+                const doms = balloonLayerEl.querySelectorAll(".balloon-dom-item");
+                doms.forEach(d => d.remove());
+            }
+        }
+
+        function spawnBalloons(colorHex) {
+            ensureBalloonLayerSetup();
+            if (!balloonLayerEl) return;
+            clearBalloons();
+
+            const W = window.innerWidth;
+            const H = window.innerHeight;
+            // Равномерное распределение по ширине, чтобы 6 шариков не наложились
+            const slotW = W / BALLOON_COUNT;
+            for (let i = 0; i < BALLOON_COUNT; i++) {
+                const el = document.createElement("div");
+                el.className = "balloon-dom-item";
+                el.style.width = BALLOON_W + "px";
+                el.style.height = BALLOON_H + "px";
+                el.innerHTML = makeBalloonSvg(colorHex);
+                // Старт: за нижней границей, чуть рандом по X в своей ячейке
+                const x = slotW * i + (slotW - BALLOON_W) / 2 + (Math.random() * 40 - 20);
+                const y = H + 20 + Math.random() * 60;
+                el.style.transform = `translate(${x}px, ${y}px)`;
+                balloonLayerEl.appendChild(el);
+
+                const balloon = {
+                    el,
+                    x,
+                    y,
+                    vx: (Math.random() - 0.5) * 0.6, // лёгкое горизонтальное покачивание
+                    vy: -(2.6 + Math.random() * 0.8), // скорость подъёма вверх
+                    radius: BALLOON_W / 2,
+                    dragging: false,
+                    settled: false,
+                    bounceLeft: 3, // сколько отскоков от верхней границы осталось
+                    popped: false,
+                    popTimer: null
+                };
+                BALLOONS.push(balloon);
+                attachBalloonHandlers(balloon);
+            }
+
+            startBalloonPhysics();
+        }
+
+        function attachBalloonHandlers(balloon) {
+            const el = balloon.el;
+            let dragStartMouseX = 0, dragStartMouseY = 0;
+            let dragStartX = 0, dragStartY = 0;
+            let moved = false;
+            let pointerDown = false;
+
+            function onPointerDown(e) {
+                if (balloon.popped) return;
+                if (e.button !== undefined && e.button !== 0) return; // только ЛКМ
+                pointerDown = true;
+                moved = false;
+                balloon.dragging = true;
+                balloon.settled = false;
+                el.classList.add("dragging");
+                dragStartMouseX = e.clientX;
+                dragStartMouseY = e.clientY;
+                dragStartX = balloon.x;
+                dragStartY = balloon.y;
+                try { el.setPointerCapture(e.pointerId); } catch (_) {}
+                e.preventDefault();
+                e.stopPropagation();
+            }
+            function onPointerMove(e) {
+                if (!pointerDown || !balloon.dragging) return;
+                const dx = e.clientX - dragStartMouseX;
+                const dy = e.clientY - dragStartMouseY;
+                if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+                let nx = dragStartX + dx;
+                let ny = dragStartY + dy;
+                // Ограничение по границам сайта
+                const W = window.innerWidth;
+                const H = window.innerHeight;
+                nx = Math.max(0, Math.min(W - BALLOON_W, nx));
+                ny = Math.max(0, Math.min(H - BALLOON_H, ny));
+                balloon.x = nx;
+                balloon.y = ny;
+                balloon.vx = 0;
+                balloon.vy = 0;
+                el.style.transform = `translate(${nx}px, ${ny}px)`;
+            }
+            function onPointerUp(e) {
+                if (!pointerDown) return;
+                pointerDown = false;
+                if (balloon.dragging) {
+                    balloon.dragging = false;
+                    el.classList.remove("dragging");
+                    // Если это был клик (не движение) — лопаем
+                    if (!moved) {
+                        popBalloon(balloon);
+                    }
+                }
+            }
+            function onPointerCancel(e) {
+                pointerDown = false;
+                if (balloon.dragging) {
+                    balloon.dragging = false;
+                    el.classList.remove("dragging");
+                }
+            }
+
+            el.addEventListener("pointerdown", onPointerDown);
+            el.addEventListener("pointermove", onPointerMove);
+            el.addEventListener("pointerup", onPointerUp);
+            el.addEventListener("pointercancel", onPointerCancel);
+        }
+
+        function popBalloon(balloon) {
+            if (balloon.popped) return;
+            balloon.popped = true;
+
+            // Звук лопанья — случайный из пула
+            if (!isMuted && BALLOON_POP_SOUNDS.length > 0) {
+                const s = BALLOON_POP_SOUNDS[Math.floor(Math.random() * BALLOON_POP_SOUNDS.length)];
+                try {
+                    s.currentTime = 0;
+                    s.volume = currentVolume;
+                    s.play().catch(() => {});
+                } catch (_) {}
+            }
+
+            // Координаты центра шарика
+            const cx = balloon.x + BALLOON_W / 2;
+            const cy = balloon.y + BALLOON_H / 2;
+
+            // Удаляем DOM-элемент шарика
+            if (balloon.el && balloon.el.parentNode) {
+                balloon.el.parentNode.removeChild(balloon.el);
+            }
+
+            // Убираем из активного массива (но физика шара продолжается для остальных)
+            const idx = BALLOONS.indexOf(balloon);
+            if (idx >= 0) BALLOONS.splice(idx, 1);
+
+            // Конфетти из лопнувшего шарика — отдельная анимация (вниз, быстро, случайные цвета)
+            spawnPopConfetti(cx, cy);
+        }
+
+        function spawnPopConfetti(cx, cy) {
+            ensureBalloonLayerSetup();
+            if (!popConfettiCtx) return;
+
+            const COLORS = ['#ff1414', '#ff18ab', '#ffc800', '#00ff66', '#184cff', '#8e18ff', '#ffffff', '#ff8c00', '#00e5ff', '#ff69b4'];
+            const COUNT = 40;
+            for (let i = 0; i < COUNT; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3 + Math.random() * 7;
+                popConfettiParticles.push({
+                    x: cx,
+                    y: cy,
+                    vx: Math.cos(angle) * speed * 0.6,
+                    vy: -Math.abs(Math.sin(angle) * speed) - 1.5 + Math.random() * 1.5,
+                    color: COLORS[Math.floor(Math.random() * COLORS.length)],
+                    w: 4 + Math.random() * 3,
+                    h: 10 + Math.random() * 8,
+                    rot: Math.random() * Math.PI * 2,
+                    rotSpeed: (Math.random() - 0.5) * 0.4,
+                    life: 0,
+                    maxLife: 1.4 + Math.random() * 0.6
+                });
+            }
+            if (!popConfettiRafId) {
+                startPopConfettiLoop();
+            }
+        }
+
+        function startPopConfettiLoop() {
+            if (!popConfettiCtx) return;
+            let lastTime = performance.now();
+            function tick(now) {
+                const dt = Math.min((now - lastTime) / 1000, 0.05);
+                lastTime = now;
+                const W = window.innerWidth;
+                const H = window.innerHeight;
+                popConfettiCtx.clearRect(0, 0, W, H);
+
+                const GRAV = 1400; // px/s^2 — быстрое падение
+                for (let i = popConfettiParticles.length - 1; i >= 0; i--) {
+                    const p = popConfettiParticles[i];
+                    p.life += dt;
+                    if (p.life >= p.maxLife) {
+                        popConfettiParticles.splice(i, 1);
+                        continue;
+                    }
+                    p.vy += GRAV * dt;
+                    p.vx *= 0.99;
+                    p.x += p.vx * dt * 60;
+                    p.y += p.vy * dt * 60;
+                    p.rot += p.rotSpeed;
+
+                    // Если вылетело за нижнюю границу — удаляем
+                    if (p.y > H + 40) {
+                        popConfettiParticles.splice(i, 1);
+                        continue;
+                    }
+
+                    const alpha = Math.max(0, 1 - (p.life / p.maxLife));
+                    popConfettiCtx.save();
+                    popConfettiCtx.globalAlpha = alpha;
+                    popConfettiCtx.translate(p.x, p.y);
+                    popConfettiCtx.rotate(p.rot);
+                    popConfettiCtx.fillStyle = p.color;
+                    popConfettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+                    popConfettiCtx.restore();
+                }
+
+                if (popConfettiParticles.length > 0) {
+                    popConfettiRafId = requestAnimationFrame(tick);
+                } else {
+                    popConfettiCtx.clearRect(0, 0, W, H);
+                    popConfettiRafId = null;
+                }
+            }
+            popConfettiRafId = requestAnimationFrame(tick);
+        }
+
+        function startBalloonPhysics() {
+            if (balloonPhysicsRafId) return;
+            let lastTime = performance.now();
+            const GRAV_UP = -0.25; // «антигравитация» — шарики всплывают вверх
+            const MAX_UP_SPEED = -3.4;
+
+            function tick(now) {
+                const dtMs = now - lastTime;
+                const dt = Math.min(dtMs / 1000, 0.05);
+                lastTime = now;
+
+                const W = window.innerWidth;
+                const H = window.innerHeight;
+
+                for (let i = 0; i < BALLOONS.length; i++) {
+                    const b = BALLOONS[i];
+                    if (b.popped) continue;
+                    if (b.dragging) continue;
+
+                    if (b.settled) {
+                        // Шарик остановился — держим позицию внутри границ
+                        b.x = Math.max(0, Math.min(W - BALLOON_W, b.x));
+                        b.y = Math.max(0, Math.min(H - BALLOON_H, b.y));
+                        b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
+                        continue;
+                    }
+
+                    // Физика подъёма вверх
+                    b.vy += GRAV_UP * dt * 60 * 0.06; // мягкое ускорение вверх
+                    if (b.vy < MAX_UP_SPEED) b.vy = MAX_UP_SPEED;
+                    b.vx *= 0.995; // лёгкое трение по X
+
+                    b.x += b.vx * dt * 60;
+                    b.y += b.vy * dt * 60;
+
+                    // Отскок от боковых стенок
+                    if (b.x < 0) {
+                        b.x = 0;
+                        b.vx = Math.abs(b.vx) * 0.7;
+                    } else if (b.x > W - BALLOON_W) {
+                        b.x = W - BALLOON_W;
+                        b.vx = -Math.abs(b.vx) * 0.7;
+                    }
+
+                    // Верхняя граница — отскок 2-3 раза, потом прилипание
+                    if (b.y <= 0) {
+                        b.y = 0;
+                        if (b.bounceLeft > 0) {
+                            b.vy = Math.abs(b.vy) * 0.55; // отскок вниз
+                            b.bounceLeft--;
+                        } else {
+                            // Прилипаем к верхней границе
+                            b.vy = 0;
+                            b.vx = 0;
+                            b.settled = true;
+                        }
+                    }
+
+                    // Нижняя граница — не выпускаем
+                    if (b.y > H - BALLOON_H) {
+                        b.y = H - BALLOON_H;
+                        b.vy = -Math.abs(b.vy) * 0.4;
+                    }
+
+                    b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
+                }
+
+                if (BALLOONS.length > 0) {
+                    balloonPhysicsRafId = requestAnimationFrame(tick);
+                } else {
+                    balloonPhysicsRafId = null;
+                }
+            }
+            balloonPhysicsRafId = requestAnimationFrame(tick);
+        }
+
+        // ==================== КОНЕЦ БЛОКА ШАРИКОВ ====================
+
         function resetToInitialState() {
             const win = document.getElementById("slotWindow");
             const btn = document.getElementById("openCaseBtn");
             
-            // НОВОЕ (ТЗ №1): убираем перенесённую активную медаль из body
             removeActiveMedalPortal();
 
-            // НОВОЕ (фикс бага): сбрасываем таймер снятия finalPop при сбросе окна
             if (finalPopCleanupTimeoutId) {
                 clearTimeout(finalPopCleanupTimeoutId);
                 finalPopCleanupTimeoutId = null;
             }
+
+            // НОВОЕ (ТЗ №3): при сбросе состояния убираем шарики
+            clearBalloons();
 
             win.innerHTML = `
                 <div class="arrow-top animate" id="arrowTop"></div>
@@ -1880,22 +2346,16 @@
             
             let rarityName = getRarityName(item.rarityKey).toUpperCase();
 
-            // НОВОЕ (ТЗ №1): столбик медалей. Прошлые медали — статично, актуальная — с классом .rank-up-medal-active.
             let stampHtml = '';
             if (!isNew && upgradedRank) {
                 if (upgradedRank.key === 'silver') {
-                    // Прошлая бронза — статично
                     stampHtml += `<div class="rank-up-medal-stamp pos-bronze">🥉</div>`;
-                    // Актуальное серебро — летит
                     stampHtml += `<div class="rank-up-medal-active pos-silver" style="--rarity-color: ${upgradedRank.color};">🥈</div>`;
                 } else if (upgradedRank.key === 'gold') {
-                    // Прошлые бронза и серебро — статично
                     stampHtml += `<div class="rank-up-medal-stamp pos-bronze">🥉</div>`;
                     stampHtml += `<div class="rank-up-medal-stamp pos-silver">🥈</div>`;
-                    // Актуальное золото — летит
                     stampHtml += `<div class="rank-up-medal-active pos-gold" style="--rarity-color: ${upgradedRank.color};">🥇</div>`;
                 } else {
-                    // Бронза
                     stampHtml += `<div class="rank-up-medal-active pos-bronze" style="--rarity-color: ${upgradedRank.color};">🥉</div>`;
                 }
             }
@@ -1915,8 +2375,6 @@
             
             win.innerHTML = content;
 
-            // НОВОЕ (фикс бага): через 550 мс (после гарантированного завершения finalPop) снимаем анимацию
-            // с .final-item, чтобы при уходе с вкладки «Кейс» и возврате окно оставалось статичным
             if (finalPopCleanupTimeoutId) clearTimeout(finalPopCleanupTimeoutId);
             finalPopCleanupTimeoutId = setTimeout(() => {
                 const finalItemEl = win.querySelector(".final-item");
@@ -1948,10 +2406,7 @@
             win.appendChild(flash);
             setTimeout(() => flash.remove(), 1500);
 
-            // НОВОЕ (ТЗ №1–№4): Единая бесшовная анимация активной медали — приземление 550 мс,
-            // тряска 0.42s, трещины в цвет ранга, перенос активной медали в body поверх трещин.
             if (!isNew && upgradedRank) {
-                // 0) Блокировка скроллбара на всё время эффекта — 1150 мс с начала анимации
                 document.documentElement.classList.add("no-scroll-during-quake");
                 document.body.classList.add("no-scroll-during-quake");
                 if (noScrollCleanupTimeoutId) clearTimeout(noScrollCleanupTimeoutId);
@@ -1961,7 +2416,6 @@
                     noScrollCleanupTimeoutId = null;
                 }, 1150);
 
-                // 1) Разрешаем overflow у .slot-window, чтобы гигантская медаль не обрезалась (570 мс)
                 win.classList.add("allow-medal-overflow");
                 if (overflowCleanupTimeoutId) clearTimeout(overflowCleanupTimeoutId);
                 overflowCleanupTimeoutId = setTimeout(() => {
@@ -1969,16 +2423,10 @@
                     overflowCleanupTimeoutId = null;
                 }, 570);
 
-                // 2) Через 550 мс (приземление, finalPop гарантированно завершена):
-                //    - переключаем анимацию активной медали на бесконечное «дыхание» medalBreathCase
-                //    - переносим активную медаль в body (position: fixed), чтобы она была строго ПОВЕРХ трещин
-                //    - запускаем тряску .screen-impact-shake на .app (450 мс)
-                //    - запускаем SVG-трещины в цвет ранга, центрированные на активной медали
                 if (medalSettleTimeoutId) clearTimeout(medalSettleTimeoutId);
                 medalSettleTimeoutId = setTimeout(() => {
                     const activeEl = win.querySelector(".rank-up-medal-active");
                     if (activeEl) {
-                        // Позиционируем активную медаль в body поверх трещин
                         const rect = activeEl.getBoundingClientRect();
                         const portalEl = document.createElement("div");
                         portalEl.className = "rank-up-medal-active";
@@ -1996,13 +2444,11 @@
                         portalEl.style.animation = "medalBreathCase 3.5s ease-in-out infinite";
                         document.body.appendChild(portalEl);
                         activeMedalPortalEl = portalEl;
-                        // Прячем оригинал внутри карточки, чтобы не дублировался
                         activeEl.style.visibility = "hidden";
                     }
                     medalSettleTimeoutId = null;
                 }, 550);
 
-                // 3) Усиленная тряска экрана 0.42s на отметке 550 мс, снимаем через 450 мс
                 if (screenImpactTimeoutId) clearTimeout(screenImpactTimeoutId);
                 if (screenImpactCleanupTimeoutId) clearTimeout(screenImpactCleanupTimeoutId);
                 screenImpactTimeoutId = setTimeout(() => {
@@ -2017,7 +2463,6 @@
                     screenImpactTimeoutId = null;
                 }, 550);
 
-                // 4) SVG-трещины в цвет нового ранга, центр — геометрический центр активной медали
                 if (cracksTimeoutId) clearTimeout(cracksTimeoutId);
                 if (cracksRevealTimeoutId) clearTimeout(cracksRevealTimeoutId);
                 cracksTimeoutId = setTimeout(() => {
@@ -2107,7 +2552,29 @@
             }
             
             if (isNew) addEternalGlow(item);
-            
+
+            // ==================== НОВОЕ (ТЗ №3): ЗАПУСК ВОЗДУШНЫХ ШАРИКОВ ====================
+            // Триггеры: новый мифик/легендари ИЛИ повтор с повышением ранга.
+            // Цвет: для нового — цвет редкости; для повтора с повышением — цвет нового ранга.
+            let shouldSpawnBalloons = false;
+            let balloonColor = null;
+            if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) {
+                shouldSpawnBalloons = true;
+                balloonColor = getRarityByKey(item.rarityKey).color;
+            } else if (!isNew && upgradedRank) {
+                shouldSpawnBalloons = true;
+                balloonColor = upgradedRank.color;
+            }
+
+            if (shouldSpawnBalloons && balloonColor) {
+                // Через 1 секунду после появления предмета
+                if (balloonSpawnTimeoutId) clearTimeout(balloonSpawnTimeoutId);
+                balloonSpawnTimeoutId = setTimeout(() => {
+                    spawnBalloons(balloonColor);
+                    balloonSpawnTimeoutId = null;
+                }, 1000);
+            }
+
             isResultScreen = true;
         }
 
@@ -2115,7 +2582,7 @@
         function switchToCaseTabSilently() {
             const caseBtn = document.querySelector('.tab-btn[data-tab="case"]');
             if (!caseBtn) return;
-            if (caseBtn.classList.contains('active')) return; // уже на «Кейс» — ничего не делаем
+            if (caseBtn.classList.contains('active')) return;
 
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
             caseBtn.classList.add('active');
@@ -2125,7 +2592,6 @@
             document.getElementById("collectionTab").classList.remove("active");
             document.getElementById("statsTab").classList.remove("active");
 
-            // НОВОЕ: принудительно закрываем открытую модалку описания предмета
             if (typeof window.closeItemDescription === "function") {
                 window.closeItemDescription();
             }
@@ -2134,16 +2600,14 @@
 
             updateTabsNotificationState();
 
-            // НОВОЕ (фикс бага): возвращаем видимость активной медали при возврате на «Кейс»
             setActiveMedalPortalVisible(true);
         }
 
-        // ==================== НОВОЕ: Хлопушки-ленточки (500 шт, широкий выстрел по всему экрану) ====================
+        // ==================== НОВОЕ: Хлопушки-ленточки ====================
         function fireRankHeartConfetti(colorHex) {
             const canvas = document.getElementById("rankConfettiCanvas");
             if (!canvas) return;
 
-            // Отменяем предыдущую анимацию и буфер, если они ещё идут
             if (confettiRafId) {
                 cancelAnimationFrame(confettiRafId);
                 confettiRafId = null;
@@ -2164,7 +2628,6 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             ctx.clearRect(0, 0, W, H);
 
-            // --- ПРЕДРЕНДЕР СПРАЙТА ЛЕНТОЧКИ-СЕРПАНТИНА (48x48, offscreen canvas) ---
             const SPRITE_SIZE = 48;
             const ribbonSprite = document.createElement("canvas");
             ribbonSprite.width = SPRITE_SIZE;
@@ -2197,7 +2660,6 @@
             rctx.closePath();
             rctx.fill();
 
-            // --- ЧАСТИЦЫ: 500 ленточек (по 250 с каждой стороны), широкий выстрел по всей ширине экрана ---
             const TOTAL = 500;
             const HALF = Math.floor(TOTAL / 2);
             const particles = [];
@@ -2208,30 +2670,17 @@
 
             function spawnBurst(originX, originY, isLeft, count) {
                 for (let i = 0; i < count; i++) {
-                    // targetX — по ВСЕЙ ширине экрана от края до края (0..W)
                     const targetX = Math.random() * W;
-
-                    // targetY — от самого потолка (4px) до 72% экрана, плотнее в верхней части
                     const targetY = 4 + Math.pow(Math.random(), 1.35) * (H * 0.72);
-
-                    // Индивидуальное время взлёта (450..1650 мс)
                     const launchDuration = 450 + Math.random() * 1200;
-
-                    // Индивидуальная скорость медленного падения (24..48 px/s)
                     const fallSpeed = 24 + Math.random() * 24;
-
-                    // Индивидуальное плавное покачивание (25..70 px)
                     const swayAmp = 25 + Math.random() * 45;
                     const swayFreq = 1.2 + Math.random() * 1.0;
                     const swayPhase = Math.random() * Math.PI * 2;
-
-                    // Медленный плавный поворот
                     const rotation = Math.random() * Math.PI * 2;
                     const rotSpeed = (Math.random() - 0.5) * 0.0012;
-
-                    // Размеры ленточки
-                    const len = 18 + Math.random() * 14; // 18..32 px
-                    const wid = 4 + Math.random() * 2;    // 4..6 px
+                    const len = 18 + Math.random() * 14;
+                    const wid = 4 + Math.random() * 2;
 
                     particles.push({
                         startX: originX,
@@ -2283,20 +2732,17 @@
                     let x, y;
 
                     if (elapsed < p.launchDuration) {
-                        // Фаза 1: взлёт по дуге easeOutCubic к (targetX, targetY)
                         const t = elapsed / p.launchDuration;
                         const e = easeOutCubic(t);
                         x = p.startX + (p.targetX - p.startX) * e;
                         y = p.startY + (p.targetY - p.startY) * e;
                     } else {
-                        // Фаза 2: медленное плавное падение вниз от targetY
                         const fallTimeSec = (elapsed - p.launchDuration) / 1000;
                         const sway = Math.sin(fallTimeSec * p.swayFreq + p.swayPhase) * p.swayAmp;
                         x = p.targetX + sway;
                         y = p.targetY + p.fallSpeed * fallTimeSec;
                     }
 
-                    // Если ленточка ушла ниже H+80 — пропускаем её отрисовку (максимальный FPS)
                     if (y > H + 80) {
                         continue;
                     }
@@ -2394,7 +2840,6 @@
                     if (currentStep >= TOTAL_STEPS) {
                         renderSlots();
                         setTimeout(() => {
-                            // НОВОЕ: за ~280 мс до показа результата тихо переключаемся на «Кейс»
                             if (shouldSwitchToCase) {
                                 switchToCaseTabSilently();
                             }
@@ -2489,7 +2934,6 @@
             let won = getRandomItem();
             let isNew = !hasItem(won.id);
 
-            // НОВОЕ: определяем, повышается ли ранг при выпадении повтора
             const invRec = inventory.find(i => i.id === won.id);
             const currentDuplicates = invRec ? (invRec.duplicatesCount || 0) : 0;
             const oldRank = getItemRank(won, currentDuplicates);
@@ -2497,7 +2941,6 @@
             const rankUpgraded = !isNew && (oldRank.key !== newRank.key);
             isRankUpScreen = rankUpgraded;
 
-            // НОВОЕ: принудительно закрываем модалку, если это новый предмет или повышение ранга
             if (isNew || rankUpgraded) {
                 if (typeof window.closeItemDescription === "function") {
                     window.closeItemDescription();
@@ -2508,7 +2951,6 @@
 
             await startSpin(won, isNew || rankUpgraded);
             
-            // Умный звуковой движок при финише крутки барабана
             if (!isMuted) {
                 if (activeDropAudio) {
                     activeDropAudio.pause();
@@ -2585,9 +3027,24 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    fireRankHeartConfetti(newRank.color);
-                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    // НОВОЕ (ТЗ №2 п.2): текст «ПОВЫШЕНИЕ!..» без смайлов обёрнут в span с бликом
+                    // цветом актуального ранга. 3s блик + 5s пауза, зациклено.
+                    // НОВОЕ (ТЗ №1А): звук хлопушки + выстрел конфетти теперь на 550 мс (приземление медали).
+                    verdictBlock.innerHTML = `<span class="rank-up-verdict-text" style="--rank-color: ${newRank.color};">ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important; -webkit-text-stroke: 1.5px #000000; text-shadow: 1px 1px 2px #000;`;
+
+                    // НОВОЕ (ТЗ №1А): хлопушка-конфетти + звук — синхронно с приземлением медали (550 мс).
+                    if (medalSettleTimeoutId) clearTimeout(medalSettleTimeoutId);
+                    setTimeout(() => {
+                        fireRankHeartConfetti(newRank.color);
+                        if (!isMuted) {
+                            try {
+                                hlopushkaAudio.currentTime = 0;
+                                hlopushkaAudio.volume = currentVolume;
+                                hlopushkaAudio.play().catch(() => {});
+                            } catch (_) {}
+                        }
+                    }, 550);
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
                     verdictBlock.textContent = arr[Math.floor(Math.random() * arr.length)];
@@ -2656,8 +3113,6 @@
                     
                     updateTabsNotificationState();
 
-                    // НОВОЕ (фикс бага): прячем перенесённую активную медаль на всех вкладках, кроме «Кейс»,
-                    // и показываем обратно при возврате на «Кейс»
                     if (id === "case") {
                         setActiveMedalPortalVisible(true);
                     } else {
@@ -2815,7 +3270,6 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
-                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для контура + «дыхания» ореола (инвентарь)
                             const rankMedalHtml = rankInfo.key !== 'none'
                                 ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
@@ -2858,7 +3312,6 @@
                 mainInvDot.style.display = hasUnviewedItems ? "inline-block" : "none";
             }
             
-            // ===== ОТРИСОВКА КОЛЛЕКЦИИ =====
             let collDiv = document.getElementById("collectionContainer");
             let missing = getMissing();
             collDiv.innerHTML = "";
@@ -2921,7 +3374,6 @@
                 });
             }
             
-            // ===== ОТРИСОВКА СТАТИСТИКИ =====
             let statsContainer = document.getElementById("globalStatsContainer");
             if (statsContainer) {
                 let totalSeconds = Math.floor(extendedStats.spinTimeMs / 1000);
@@ -3168,9 +3620,20 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    fireRankHeartConfetti(newRank.color);
-                    verdictBlock.textContent = `${newRank.emoji} ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()} ${newRank.emoji}`;
+                    verdictBlock.innerHTML = `<span class="rank-up-verdict-text" style="--rank-color: ${newRank.color};">ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important; -webkit-text-stroke: 1.5px #000000; text-shadow: 1px 1px 2px #000;`;
+
+                    if (medalSettleTimeoutId) clearTimeout(medalSettleTimeoutId);
+                    setTimeout(() => {
+                        fireRankHeartConfetti(newRank.color);
+                        if (!isMuted) {
+                            try {
+                                hlopushkaAudio.currentTime = 0;
+                                hlopushkaAudio.volume = currentVolume;
+                                hlopushkaAudio.play().catch(() => {});
+                            } catch (_) {}
+                        }
+                    }, 550);
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
                     verdictBlock.textContent = arr[Math.floor(Math.random() * arr.length)];
@@ -3262,6 +3725,7 @@
             
             initTabs();
             initAudioControls();
+            ensureBalloonLayerSetup();
             
             const authOverlay = document.getElementById("authOverlay");
             const emailInput = document.getElementById("authEmail");
