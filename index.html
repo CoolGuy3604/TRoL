@@ -1011,7 +1011,7 @@
         }
 
         /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
-           чёткий цветной контур (в цвет ранга) + усиленное «дыхание» ореола.
+           чёткий цветной контур 2px (в цвет ранга) + усиленное «дыхание» ореола.
            overflow: visible — свечение выходит за рамку карточки.
            БЕЗ изменения размера. */
         .card-rank-medal {
@@ -1026,7 +1026,7 @@
             display: inline-block !important;
             overflow: visible !important;
             animation: medalBreathInventory 3.5s ease-in-out infinite !important;
-            -webkit-text-stroke: 1px var(--rarity-color) !important;
+            -webkit-text-stroke: 2px var(--rarity-color) !important;
             paint-order: stroke fill !important;
         }
 
