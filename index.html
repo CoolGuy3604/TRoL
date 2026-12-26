@@ -613,7 +613,7 @@
             line-height: 1;
             transform-origin: 50% 50% !important;
             animation: medalUnifiedSlam 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            overflow: hidden !important;
+            overflow: visible !important;
         }
 
         /* НОВОЕ (ТЗ №2): Гигантский старт scale(240) и видимость с первого кадра */
@@ -633,18 +633,30 @@
         .rank-up-medal-active.pos-silver { top: 101px; right: 3px; }
         .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
 
-        /* НОВОЕ (ТЗ №2): Бегущий градиент-перелив (механика shimmerGlow, но через background-position).
-           НЕ мигает — непрерывно движется. Размер/позиция медали не меняются. */
-        @keyframes medalShimmerSweep {
+        /* НОВОЕ (ТЗ №2): Бегущий отблеск — радиальное пятно проезжает по медали.
+           Плавное появление/растворение через opacity, движение — через translateX.
+           Размер/позиция медали не меняются. */
+        @keyframes medalGlintSweep {
             0% {
-                background-position: 120% 0;
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            20% {
+                opacity: 0.6;
+            }
+            50% {
+                opacity: 0.6;
+            }
+            80% {
+                opacity: 0;
             }
             100% {
-                background-position: -40% 0;
+                transform: translateX(100%);
+                opacity: 0;
             }
         }
 
-        /* Псевдоэлемент-перелив для обоих мест: кейс (.rank-up-medal-active) и инвентарь (.card-rank-medal) */
+        /* Псевдоэлемент-отблеск для обоих мест: кейс (.rank-up-medal-active) и инвентарь (.card-rank-medal) */
         .rank-up-medal-active::after,
         .card-rank-medal::after {
             content: "" !important;
@@ -653,22 +665,16 @@
             left: 0 !important;
             width: 100% !important;
             height: 100% !important;
-            background: linear-gradient(
-                110deg,
-                rgba(255, 255, 255, 0) 0%,
-                rgba(255, 255, 255, 0) 40%,
-                var(--rarity-color, #ffc800) 48%,
-                #ffffff 52%,
-                var(--rarity-color, #ffc800) 56%,
-                rgba(255, 255, 255, 0) 64%,
-                rgba(255, 255, 255, 0) 100%
+            background: radial-gradient(
+                circle at 50% 50%,
+                #ffffff 0%,
+                var(--rarity-color, #ffc800) 35%,
+                rgba(255, 255, 255, 0) 75%
             ) !important;
-            background-size: 250% 100% !important;
-            background-position: 120% 0 !important;
-            opacity: 0.45 !important;
+            opacity: 0 !important;
             mix-blend-mode: screen !important;
             pointer-events: none !important;
-            animation: medalShimmerSweep 4s linear infinite !important;
+            animation: medalGlintSweep 2.5s ease-in-out infinite !important;
         }
 
         /* НОВОЕ (ТЗ №2): Усиленная тряска экрана 0.42s с амплитудой до 18px */
@@ -1027,7 +1033,7 @@
         }
 
         /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
-           бегущий градиент-перелив через ::after, БЕЗ изменения размера */
+           бегущий отблеск через ::after, БЕЗ изменения размера, overflow: visible (низ не обрезан) */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -1038,8 +1044,7 @@
             pointer-events: none !important;
             user-select: none !important;
             display: inline-block !important;
-            overflow: hidden !important;
-            border-radius: 50% !important;
+            overflow: visible !important;
         }
 
         /* НОВОЕ: Обёртка слова ранга и звёздочки вокруг него в модалке */
@@ -1972,7 +1977,7 @@
                 }, 570);
 
                 // 2) Через 550 мс (приземление, finalPop гарантированно завершена):
-                //    - переключаем анимацию активной медали (снимаем medalUnifiedSlam, оставляем ::after-перелив)
+                //    - переключаем анимацию активной медали (снимаем medalUnifiedSlam, оставляем ::after-отблеск)
                 //    - переносим активную медаль в body (position: fixed), чтобы она была строго ПОВЕРХ трещин
                 //    - запускаем тряску .screen-impact-shake на .app (450 мс)
                 //    - запускаем SVG-трещины в цвет ранга, центрированные на активной медали
@@ -2817,7 +2822,7 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
-                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для бегущего градиента-перелива
+                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для бегущего отблеска
                             const rankMedalHtml = rankInfo.key !== 'none'
                                 ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
