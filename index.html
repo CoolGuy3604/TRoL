@@ -1164,6 +1164,8 @@
             box-shadow: 0 0 10px rgba(255, 20, 20, 0.4) !important;
         }
 
+        /* ФИКС (баг 2): слой шариков. Шарик ВСЕГДА display: block, но при спавне y = H+200
+           → за пределами viewport → не виден. clip-path/overflow/contain режут. Плавно выезжает. */
         #balloonLayer {
             position: fixed !important;
             top: 0 !important;
@@ -1199,7 +1201,7 @@
             touch-action: none !important;
             will-change: transform !important;
             transform-origin: center center !important;
-            display: none;
+            display: block; /* ФИКС (баг 2): всегда видим в DOM, но за пределами viewport → обрезан */
         }
         .balloon-dom-item.dragging {
             cursor: grabbing !important;
@@ -1914,7 +1916,10 @@
                     x = Math.random() * (W - BALLOON_W);
                 }
 
-                const y = H + 400 + Math.random() * 200;
+                // ФИКС (баг 2): старт за нижней границей viewport.
+                // Шарик ВСЕГДА display: block, но y = H + 200 → за пределами → обрезан clip-path/overflow/contain.
+                // Плавно выезжает вверх с MIN_UP_SPEED.
+                const y = H + 200 + Math.random() * 100;
 
                 const el = document.createElement("div");
                 el.className = "balloon-dom-item";
@@ -1922,7 +1927,6 @@
                 el.style.height = BALLOON_H + "px";
                 el.innerHTML = makeBalloonSvg(colorHex);
                 el.style.transform = `translate(${x}px, ${y}px)`;
-                el.style.display = "none";
                 balloonLayerEl.appendChild(el);
 
                 const balloon = {
@@ -1935,8 +1939,7 @@
                     dragging: false,
                     settled: false,
                     bounceLeft: 3,
-                    popped: false,
-                    visible: false
+                    popped: false
                 };
                 BALLOONS.push(balloon);
                 attachBalloonHandlers(balloon);
@@ -2042,7 +2045,6 @@
 
                         if (impulseMag > 2) {
                             const MIN_MAG_FRAME = 0.4;
-                            // ФИКС (баг 2А): MAX_MAG_FRAME = 10.0 (было 20.0) — в 2 раза меньше.
                             const MAX_MAG_FRAME = 10.0;
                             const t = Math.max(0, Math.min(1, (impulseMag - 200) / (3000 - 200)));
                             const targetMagFrame = MIN_MAG_FRAME + (MAX_MAG_FRAME - MIN_MAG_FRAME) * t;
@@ -2112,7 +2114,6 @@
             spawnPopConfetti(cx, cy);
         }
 
-        // ФИКС (баг 1): конфетти ещё быстрее — GRAV 2800, speed 700..1400, drag 0.97.
         function spawnPopConfetti(cx, cy) {
             ensureBalloonLayerSetup();
             if (!popConfettiCtx) return;
@@ -2196,19 +2197,16 @@
             popConfettiRafId = requestAnimationFrame(tick);
         }
 
-        // ФИКС (баг 2Б):
-        // - GRAV_UP = -0.08 (было -0.4) — слабая гравитация, отскок заметен.
-        // - MIN_BOUNCE = 3.0 — минимальная сила отскока от верха (даже если касание медленное).
-        // - Отскок от верха: Math.max(Math.abs(vy) * 0.85, MIN_BOUNCE) — зависит от скорости касания,
-        //   но не меньше MIN_BOUNCE.
-        // - 3 отскока от верха → settled.
-        // - MIN_UP_SPEED = -1.53 — минимальная скорость подъёма (всегда).
+        // ФИКС (баг 1): отскок от всех границ зависит ТОЛЬКО от скорости касания, с затуханием 0.85.
+        // Убран MIN_BOUNCE — шарик не ускоряется при отскоке от верха.
+        // GRAV_UP = -0.15 (было -0.08) — плавный разворот, но не мгновенный.
+        // 3 отскока от верха (bounceLeft), потом settled. Каждый следующий слабее (0.85^n).
+        // Убран display: none / shouldBeVisible — шарик всегда в DOM (баг 2).
         function startBalloonPhysics() {
             if (balloonPhysicsRafId) return;
             let lastTime = performance.now();
             const MIN_UP_SPEED = -1.53;
-            const GRAV_UP = -0.08; // ФИКС (баг 2Б): было -0.4
-            const MIN_BOUNCE = 3.0; // ФИКС (баг 2Б): минимальная сила отскока от верха
+            const GRAV_UP = -0.15; // ФИКС (баг 1): было -0.08, теперь заметнее разворот
 
             function tick(now) {
                 const dtMs = now - lastTime;
@@ -2222,12 +2220,6 @@
                     const b = BALLOONS[i];
                     if (b.popped) continue;
                     if (b.dragging) continue;
-
-                    const shouldBeVisible = b.y <= H - BALLOON_H + 10;
-                    if (shouldBeVisible !== b.visible) {
-                        b.visible = shouldBeVisible;
-                        b.el.style.display = shouldBeVisible ? "block" : "none";
-                    }
 
                     if (b.settled) {
                         if (Math.abs(b.vx) > 0.05) {
@@ -2251,7 +2243,7 @@
                         continue;
                     }
 
-                    // ФИКС (баг 2Б): слабая гравитация вверх — плавно разворачивает шарик.
+                    // ФИКС (баг 1): гравитация вверх — плавно разворачивает после отскока.
                     if (b.vy > MIN_UP_SPEED) {
                         b.vy += GRAV_UP;
                     }
@@ -2269,12 +2261,12 @@
                         b.vx = -Math.abs(b.vx) * 0.85;
                     }
 
-                    // ФИКС (баг 2Б): отскок от верхней границы — с минимальной силой MIN_BOUNCE.
-                    // Даже если шарик касается медленно — отскочит заметно.
+                    // ФИКС (баг 1): отскок от верха — честный, только от скорости касания, с затуханием 0.85.
+                    // Убран MIN_BOUNCE — шарик не ускоряется.
                     if (b.y <= 0) {
                         b.y = 0;
                         if (b.bounceLeft > 0) {
-                            b.vy = Math.max(Math.abs(b.vy) * 0.85, MIN_BOUNCE);
+                            b.vy = Math.abs(b.vy) * 0.85;
                             b.bounceLeft--;
                         } else {
                             b.vy = 0;
@@ -2287,12 +2279,8 @@
                         b.vy = -Math.abs(b.vy) * 0.85;
                     }
 
-                    // ФИКС (баг 2Б): если шарик после разворота летит вверх медленнее MIN_UP_SPEED — клэмпим.
-                    if (b.vy < MIN_UP_SPEED && b.vy > -0.01) {
-                        // шарик почти остановился, но не вверху — даём минимальную скорость
-                    }
+                    // ФИКС (баг 1): если шарик летит вверх медленнее MIN_UP_SPEED — клэмпим.
                     if (b.vy > MIN_UP_SPEED && b.vy < 0 && b.y > 2) {
-                        // летит вверх, но медленнее минимума — клэмпим
                         b.vy = MIN_UP_SPEED;
                     }
 
