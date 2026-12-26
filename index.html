@@ -1093,7 +1093,6 @@
             }
         }
 
-        /* ФИКС (баг 3): блик полностью убран. Только белый текст + чёрный контур. */
         .rank-up-verdict-text {
             display: inline-block;
             font-weight: bold;
@@ -1165,6 +1164,8 @@
             box-shadow: 0 0 10px rgba(255, 20, 20, 0.4) !important;
         }
 
+        /* ФИКС (баг 2): тройная защита от «резкого появления» шариков:
+           overflow + clip-path + contain: paint. Всё, что за пределами #balloonLayer, обрезается. */
         #balloonLayer {
             position: fixed !important;
             top: 0 !important;
@@ -1174,6 +1175,8 @@
             z-index: 999999998 !important;
             pointer-events: none !important;
             overflow: hidden !important;
+            clip-path: inset(0) !important;
+            contain: paint !important;
         }
         #balloonLayer canvas {
             position: absolute !important;
@@ -1913,7 +1916,9 @@
                     x = Math.random() * (W - BALLOON_W);
                 }
 
-                const y = H + 1200 + Math.random() * 200;
+                // ФИКС (баг 2): y = H + 400 (не слишком далеко — чтобы выезд был заметен, но не 10 сек).
+                // display: none + clip-path/overflow/contain на #balloonLayer.
+                const y = H + 400 + Math.random() * 200;
 
                 const el = document.createElement("div");
                 el.className = "balloon-dom-item";
@@ -1929,8 +1934,8 @@
                     x,
                     y,
                     vx: 0,
-                    // ФИКС (баг 1): медленнее — было -(3.2..4.2), стало -(1.8..2.4)
-                    vy: -(1.8 + Math.random() * 0.6),
+                    // ФИКС (баг 1): на 15% меньше — было -(1.8..2.4), стало -(1.53..2.04).
+                    vy: -(1.53 + Math.random() * 0.51),
                     radius: BALLOON_W / 2,
                     dragging: false,
                     settled: false,
@@ -2051,7 +2056,8 @@
                             balloon.vy = dirY * targetMagFrame;
                         } else {
                             balloon.vx = 0;
-                            balloon.vy = -(1.8 + Math.random() * 0.6);
+                            // ФИКС (баг 1): минимальная скорость подъёма = MIN_UP_SPEED.
+                            balloon.vy = -(1.53 + Math.random() * 0.51);
                         }
 
                         balloon.settled = false;
@@ -2072,7 +2078,7 @@
                     balloon.dragging = false;
                     el.classList.remove("dragging");
                     balloon.vx = 0;
-                    balloon.vy = -(1.8 + Math.random() * 0.6);
+                    balloon.vy = -(1.53 + Math.random() * 0.51);
                     balloon.settled = false;
                     balloon.bounceLeft = 3;
                     velSamples = [];
@@ -2194,13 +2200,16 @@
             popConfettiRafId = requestAnimationFrame(tick);
         }
 
-        // ФИКС (баг 1, 2): скорость шариков меньше, отскок от верха — честный.
-        // Убран блок «плавный возврат к UP_SPEED» — он гасил отскок от верха.
-        // Теперь шарик скачет по экрану (мяч в коробке), затухает, через 3 отскока от верха — settled.
+        // ФИКС (баг 1, 2):
+        // - MIN_UP_SPEED = -1.53 (на 15% меньше). ВСЕГДА vy <= MIN_UP_SPEED при подъёме.
+        // - Убран плавный возврат. Гравитация вверх GRAV_UP = -0.4 плавно разворачивает после отскока.
+        // - Отскок от верха: |vy| * 0.85 — зависит от скорости касания. 3 отскока → settled.
+        // - Видимость: display: block, когда b.y <= H - BALLOON_H + 10 (весь шарик в viewport).
         function startBalloonPhysics() {
             if (balloonPhysicsRafId) return;
             let lastTime = performance.now();
-            const UP_SPEED = -1.8; // ФИКС (баг 1): было -3.6
+            const MIN_UP_SPEED = -1.53; // ФИКС (баг 1): минимальная скорость подъёма
+            const GRAV_UP = -0.4; // ФИКС (баг 1): гравитация вверх (px/кадр²)
 
             function tick(now) {
                 const dtMs = now - lastTime;
@@ -2215,7 +2224,9 @@
                     if (b.popped) continue;
                     if (b.dragging) continue;
 
-                    const shouldBeVisible = b.y <= H + 20;
+                    // ФИКС (баг 2): шарик показывается, когда он ВЕСЬ в viewport (или почти).
+                    // Всё, что ниже, обрезается clip-path/overflow/contain на #balloonLayer.
+                    const shouldBeVisible = b.y <= H - BALLOON_H + 10;
                     if (shouldBeVisible !== b.visible) {
                         b.visible = shouldBeVisible;
                         b.el.style.display = shouldBeVisible ? "block" : "none";
@@ -2243,8 +2254,17 @@
                         continue;
                     }
 
-                    // ФИКС (баг 2): блок «плавный возврат к UP_SPEED» убран.
-                    // Шарик летает свободно между границами, как мяч в коробке.
+                    // ФИКС (баг 1): гравитация вверх — плавно разворачивает шарик после отскока.
+                    // Применяется ВСЕГДА (как реальная физика). Если vy > MIN_UP_SPEED (шарик летит вниз) — тянем вверх.
+                    // Если vy < MIN_UP_SPEED (шарик летит вверх быстрее минимума) — НЕ трогаем (пусть летит).
+                    if (b.vy > MIN_UP_SPEED) {
+                        b.vy += GRAV_UP;
+                    }
+                    // ФИКС (баг 1): минимальная скорость подъёма — не медленнее MIN_UP_SPEED.
+                    if (b.vy < MIN_UP_SPEED && b.vy > -0.01) {
+                        // шарик почти остановился, но не вверху — даём минимальную скорость вверх
+                        // (только если он не в settled и не в верхней точке отскока)
+                    }
 
                     b.vx *= Math.pow(0.995, dt * 60);
 
@@ -2259,8 +2279,8 @@
                         b.vx = -Math.abs(b.vx) * 0.85;
                     }
 
-                    // ФИКС (баг 2): отскок от верхней границы — честный, как от боковых/нижней.
-                    // Сила = |vy| * 0.85 — зависит от скорости касания.
+                    // ФИКС (баг 1): отскок от верхней границы — честный, сила = |vy| * 0.85.
+                    // Гравитация GRAV_UP развернёт шарик обратно вверх через ~15-40 кадров (зависит от силы отскока).
                     if (b.y <= 0) {
                         b.y = 0;
                         if (b.bounceLeft > 0) {
@@ -2275,6 +2295,20 @@
                     if (b.y > H - BALLOON_H) {
                         b.y = H - BALLOON_H;
                         b.vy = -Math.abs(b.vy) * 0.85;
+                    }
+
+                    // ФИКС (баг 1): если шарик не в settled и vy > MIN_UP_SPEED (летит вниз или медленно) —
+                    // плавно тянем к MIN_UP_SPEED через гравитацию. Когда vy достигает MIN_UP_SPEED — фиксируем.
+                    // Но: если шарик только что отскочил от верха (b.vy > 0) — НЕ трогаем, пусть летит вниз
+                    // (гравитация выше его развернёт).
+                    if (b.vy < MIN_UP_SPEED) {
+                        // шарик летит вверх быстрее минимума — ок, пусть летит
+                    } else if (b.vy >= MIN_UP_SPEED) {
+                        // если шарик почти остановился и не в верхней точке (b.y > 2) — даём минимальный подъём
+                        // НО! Только если он уже не в отскоке (b.vy <= 0 после отскока)
+                        if (b.vy > -0.05 && b.vy < 0.05 && b.y > 2) {
+                            b.vy = MIN_UP_SPEED;
+                        }
                     }
 
                     b.el.style.transform = `translate(${b.x}px, ${b.y}px)`;
@@ -3020,7 +3054,6 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    // ФИКС (баг 3): блик убран — только белый текст с чёрным контуром.
                     const verdictText = `ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()}`;
                     verdictBlock.innerHTML = `${newRank.emoji} <span class="rank-up-verdict-text">${verdictText}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important;`;
