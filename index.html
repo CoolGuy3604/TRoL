@@ -2342,7 +2342,9 @@
                 }
             }
 
-            if ((!isNew && upgradedRank) || isNew) {
+            // ФИКС (мерцание): allow-medal-overflow только для повторов с повышением ранга.
+            // Для новых — НЕ добавляем, flash обрезается .slot-window (400px), не весь экран.
+            if (!isNew && upgradedRank) {
                 win.classList.add("allow-medal-overflow");
                 if (overflowCleanupTimeoutId) clearTimeout(overflowCleanupTimeoutId);
                 overflowCleanupTimeoutId = setTimeout(() => {
@@ -2548,8 +2550,6 @@
 
             if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) {
                 const rarityColorForNew = getRarityByKey(item.rarityKey).color;
-                // ФИКС (мерцание): конфетти + звук для новых мификов/легендарок — через 500 мс,
-                // чтобы flash уже начал затухать, и не было одновременной перерисовки всего экрана.
                 setTimeout(() => {
                     fireRankHeartConfetti(rarityColorForNew);
                     if (!isMuted) {
