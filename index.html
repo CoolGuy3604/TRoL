@@ -1530,7 +1530,7 @@
         let balloonPhysicsRafId = null;
         let balloonSpawnTimeoutId = null;
         const BALLOONS = [];
-        const BALLOON_COUNT = 6;
+        const BALLOON_COUNT = 8;
         const BALLOON_W = 90;
         const BALLOON_H = 120;
 
@@ -1887,9 +1887,9 @@
             `;
         }
 
-        // ФИКС (п.1): 3 шарика слева (x = -BALLOON_W - 30), 3 справа (x = W + 30).
-        // Старт — ЗА левой/правой границей viewport, у нижней части экрана.
-        // vx — резкий влёт сбоку (6..8 px/кадр), vy — минимальная вверх.
+        // ФИКС (п.2): 8 шариков, случайный x по всей ширине, y у нижней границы.
+        // opacity: 0 при спавне → плавно проявляются в физике.
+        // vy — минимальная скорость вверх (1.53..2.04).
         function spawnBalloons(colorHex) {
             ensureBalloonLayerSetup();
             if (!balloonLayerEl) return;
@@ -1898,9 +1898,8 @@
             const H = window.innerHeight;
 
             for (let i = 0; i < BALLOON_COUNT; i++) {
-                const isLeft = i < 3; // первые 3 — слева, остальные 3 — справа
-                const x = isLeft ? (-BALLOON_W - 30) : (W + 30);
-                const y = H - 100 - Math.random() * 80; // у нижней границы, но внутри viewport
+                const x = Math.random() * (W - BALLOON_W);
+                const y = H - BALLOON_H - 10 - Math.random() * 20;
 
                 const el = document.createElement("div");
                 el.className = "balloon-dom-item";
@@ -1908,19 +1907,21 @@
                 el.style.height = BALLOON_H + "px";
                 el.innerHTML = makeBalloonSvg(colorHex);
                 el.style.transform = `translate(${x}px, ${y}px)`;
+                el.style.opacity = "0";
                 balloonLayerEl.appendChild(el);
 
                 const balloon = {
                     el,
                     x,
                     y,
-                    vx: isLeft ? (6 + Math.random() * 2) : -(6 + Math.random() * 2),
+                    vx: 0,
                     vy: -(1.53 + Math.random() * 0.51),
                     radius: BALLOON_W / 2,
                     dragging: false,
                     settled: false,
                     bounceLeft: 3,
-                    popped: false
+                    popped: false,
+                    opacity: 0
                 };
                 BALLOONS.push(balloon);
                 attachBalloonHandlers(balloon);
@@ -2178,14 +2179,17 @@
             popConfettiRafId = requestAnimationFrame(tick);
         }
 
-        // ФИКС (п.2): GRAV_UP = -0.4 (было -0.15) — плавный разворот после отскока.
-        // Плавный клэмп к MIN_UP_SPEED: b.vy += (MIN_UP_SPEED - b.vy) * 0.05 — без резкого скачка.
-        // Отскок: |vy| * 0.85 — честный, зависит от скорости касания. 3 отскока → settled.
+        // ФИКС (п.2, п.3):
+        // - Плавное проявление: b.opacity += dt / 0.8 (за 0.8 сек до 100%). Если b.y <= H/2 → opacity = 1.
+        // - Отскок от верха: Math.max(|vy| * 0.85, MIN_BOUNCE) где MIN_BOUNCE = 2.5 — заметный отскок.
+        // - GRAV_UP = -0.4, плавный клэмп к MIN_UP_SPEED (0.05 за кадр).
         function startBalloonPhysics() {
             if (balloonPhysicsRafId) return;
             let lastTime = performance.now();
             const MIN_UP_SPEED = -1.53;
             const GRAV_UP = -0.4;
+            const MIN_BOUNCE = 2.5;
+            const OPACITY_FADE_TIME = 0.8;
 
             function tick(now) {
                 const dtMs = now - lastTime;
@@ -2198,6 +2202,18 @@
                 for (let i = 0; i < BALLOONS.length; i++) {
                     const b = BALLOONS[i];
                     if (b.popped) continue;
+
+                    // ФИКС (п.2): плавное проявление.
+                    if (b.opacity < 1) {
+                        b.opacity = Math.min(1, b.opacity + dt / OPACITY_FADE_TIME);
+                        b.el.style.opacity = b.opacity.toFixed(3);
+                    }
+                    // Гарантия: если долетел до середины — opacity = 1.
+                    if (b.y <= H / 2 && b.opacity < 1) {
+                        b.opacity = 1;
+                        b.el.style.opacity = "1";
+                    }
+
                     if (b.dragging) continue;
 
                     if (b.settled) {
@@ -2222,7 +2238,6 @@
                         continue;
                     }
 
-                    // ФИКС (п.2): гравитация вверх — плавно разворачивает после отскока.
                     if (b.vy > MIN_UP_SPEED) {
                         b.vy += GRAV_UP;
                     }
@@ -2240,11 +2255,12 @@
                         b.vx = -Math.abs(b.vx) * 0.85;
                     }
 
-                    // ФИКС (п.2): отскок от верха — честный, |vy| * 0.85. Без MIN_BOUNCE.
+                    // ФИКС (п.3): отскок от верха — Math.max(|vy| * 0.85, MIN_BOUNCE).
+                    // Даже при медленном касании — заметный отскок (MIN_BOUNCE = 2.5).
                     if (b.y <= 0) {
                         b.y = 0;
                         if (b.bounceLeft > 0) {
-                            b.vy = Math.abs(b.vy) * 0.85;
+                            b.vy = Math.max(Math.abs(b.vy) * 0.85, MIN_BOUNCE);
                             b.bounceLeft--;
                         } else {
                             b.vy = 0;
@@ -2257,7 +2273,7 @@
                         b.vy = -Math.abs(b.vy) * 0.85;
                     }
 
-                    // ФИКС (п.2): плавный клэмп к MIN_UP_SPEED — без резкого скачка.
+                    // ФИКС (п.3): плавный клэмп к MIN_UP_SPEED.
                     if (b.vy > MIN_UP_SPEED && b.vy < 0 && b.y > 2) {
                         b.vy += (MIN_UP_SPEED - b.vy) * 0.05;
                         if (b.vy < MIN_UP_SPEED) b.vy = MIN_UP_SPEED;
@@ -2335,7 +2351,8 @@
                 }
             }
 
-            if (!isNew && upgradedRank) {
+            // ФИКС (п.1): allow-medal-overflow добавляется И для isNew (текст редкости не обрезается).
+            if ((!isNew && upgradedRank) || isNew) {
                 win.classList.add("allow-medal-overflow");
                 if (overflowCleanupTimeoutId) clearTimeout(overflowCleanupTimeoutId);
                 overflowCleanupTimeoutId = setTimeout(() => {
@@ -2539,8 +2556,6 @@
             
             if (isNew) addEternalGlow(item);
 
-            // ФИКС (п.3): хлопушка + звук для НОВЫХ мификов/легендарок — СРАЗУ после появления предмета.
-            // Для повторов с повышением ранга — хлопушка на 550 мс (внутри medalSettleTimeoutId).
             if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) {
                 const rarityColorForNew = getRarityByKey(item.rarityKey).color;
                 fireRankHeartConfetti(rarityColorForNew);
@@ -2563,12 +2578,13 @@
                 balloonColor = upgradedRank.color;
             }
 
+            // ФИКС (п.2): spawnBalloons — СРАЗУ (без setTimeout 1000 мс).
             if (shouldSpawnBalloons && balloonColor) {
                 if (balloonSpawnTimeoutId) clearTimeout(balloonSpawnTimeoutId);
                 balloonSpawnTimeoutId = setTimeout(() => {
                     spawnBalloons(balloonColor);
                     balloonSpawnTimeoutId = null;
-                }, 1000);
+                }, 0);
             }
 
             isResultScreen = true;
