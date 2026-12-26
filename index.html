@@ -637,21 +637,21 @@
            Усиленное: два цветных слоя постоянно + три слоя на пике. Без brightness, без transform. */
         @keyframes medalBreathCase {
             0%, 100% {
-                filter: drop-shadow(0 0 6px var(--rarity-color, #ffc800)) drop-shadow(0 0 12px var(--rarity-color, #ffc800));
+                filter: drop-shadow(0 0 8px var(--rarity-color, #ffc800)) drop-shadow(0 0 16px var(--rarity-color, #ffc800));
             }
             50% {
-                filter: drop-shadow(0 0 16px var(--rarity-color, #ffc800)) drop-shadow(0 0 28px var(--rarity-color, #ffc800)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+                filter: drop-shadow(0 0 22px var(--rarity-color, #ffc800)) drop-shadow(0 0 40px var(--rarity-color, #ffc800)) drop-shadow(0 0 14px rgba(255, 255, 255, 0.55));
             }
         }
 
         /* НОВОЕ (ТЗ №2): «Дыхание» ореола для ИНВЕНТАРЯ (.card-rank-medal).
-           Более компактное (медаль маленькая): один слой постоянно, два на пике. Без brightness, без transform. */
+           Усиленное, но компактное (медаль маленькая): один слой постоянно, два на пике. Без brightness, без transform. */
         @keyframes medalBreathInventory {
             0%, 100% {
-                filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800));
+                filter: drop-shadow(0 0 6px var(--rarity-color, #ffc800));
             }
             50% {
-                filter: drop-shadow(0 0 10px var(--rarity-color, #ffc800)) drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
+                filter: drop-shadow(0 0 14px var(--rarity-color, #ffc800)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
             }
         }
 
@@ -1011,7 +1011,7 @@
         }
 
         /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
-           мягкое «дыхание» ореола (компактный вариант medalBreathInventory), БЕЗ изменения размера, overflow: visible */
+           усиленное «дыхание» ореола (medalBreathInventory), БЕЗ изменения размера, overflow: visible */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
