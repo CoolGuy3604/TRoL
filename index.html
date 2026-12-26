@@ -633,14 +633,25 @@
         .rank-up-medal-active.pos-silver { top: 101px; right: 3px; }
         .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
 
-        /* НОВОЕ (ТЗ №2): Мягкое «дыхание» ореола — медленная пульсация drop-shadow в цвет ранга.
-           Без brightness, без transform — размер/позиция медали не меняются. */
-        @keyframes medalBreathSoft {
+        /* НОВОЕ (ТЗ №2): «Дыхание» ореола для КЕЙСА (.rank-up-medal-active).
+           Усиленное: два цветных слоя постоянно + три слоя на пике. Без brightness, без transform. */
+        @keyframes medalBreathCase {
+            0%, 100% {
+                filter: drop-shadow(0 0 6px var(--rarity-color, #ffc800)) drop-shadow(0 0 12px var(--rarity-color, #ffc800));
+            }
+            50% {
+                filter: drop-shadow(0 0 16px var(--rarity-color, #ffc800)) drop-shadow(0 0 28px var(--rarity-color, #ffc800)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+            }
+        }
+
+        /* НОВОЕ (ТЗ №2): «Дыхание» ореола для ИНВЕНТАРЯ (.card-rank-medal).
+           Более компактное (медаль маленькая): один слой постоянно, два на пике. Без brightness, без transform. */
+        @keyframes medalBreathInventory {
             0%, 100% {
                 filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800));
             }
             50% {
-                filter: drop-shadow(0 0 8px var(--rarity-color, #ffc800)) drop-shadow(0 0 14px rgba(255, 255, 255, 0.35));
+                filter: drop-shadow(0 0 10px var(--rarity-color, #ffc800)) drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
             }
         }
 
@@ -1000,7 +1011,7 @@
         }
 
         /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
-           мягкое «дыхание» ореола, БЕЗ изменения размера, overflow: visible (низ не обрезан) */
+           мягкое «дыхание» ореола (компактный вариант medalBreathInventory), БЕЗ изменения размера, overflow: visible */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -1012,7 +1023,7 @@
             user-select: none !important;
             display: inline-block !important;
             overflow: visible !important;
-            animation: medalBreathSoft 4s ease-in-out infinite !important;
+            animation: medalBreathInventory 3.5s ease-in-out infinite !important;
         }
 
         /* НОВОЕ: Обёртка слова ранга и звёздочки вокруг него в модалке */
@@ -1945,7 +1956,7 @@
                 }, 570);
 
                 // 2) Через 550 мс (приземление, finalPop гарантированно завершена):
-                //    - переключаем анимацию активной медали на бесконечное «дыхание» medalBreathSoft
+                //    - переключаем анимацию активной медали на бесконечное «дыхание» medalBreathCase
                 //    - переносим активную медаль в body (position: fixed), чтобы она была строго ПОВЕРХ трещин
                 //    - запускаем тряску .screen-impact-shake на .app (450 мс)
                 //    - запускаем SVG-трещины в цвет ранга, центрированные на активной медали
@@ -1968,7 +1979,7 @@
                         portalEl.style.height = rect.height + "px";
                         portalEl.style.margin = "0";
                         portalEl.style.zIndex = "999999";
-                        portalEl.style.animation = "medalBreathSoft 4s ease-in-out infinite";
+                        portalEl.style.animation = "medalBreathCase 3.5s ease-in-out infinite";
                         document.body.appendChild(portalEl);
                         activeMedalPortalEl = portalEl;
                         // Прячем оригинал внутри карточки, чтобы не дублировался
@@ -2790,7 +2801,7 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
-                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для «дыхания» ореола
+                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для «дыхания» ореола (инвентарь)
                             const rankMedalHtml = rankInfo.key !== 'none'
                                 ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
