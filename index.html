@@ -1093,16 +1093,6 @@
             }
         }
 
-        /* ФИКС (баг 3А, 3Б): блик по «ПОВЫШЕНИЕ!..».
-           Основной текст: белый + ЧЁРНЫЙ КОНТУР (-webkit-text-stroke) + тень.
-           Блик: псевдоэлемент ::after поверх, с градиентом (белый/чёрный/белый),
-           background-clip: text, -webkit-text-fill-color: transparent, без обводки.
-           Цикл 8s:
-             - 0-62.5% (5 сек): background-position: 200% — полоса далеко слева, НЕ видна.
-             - 62.5-100% (3 сек): 200% → 0% — полоса едет слева направо через текст.
-             - 100% → 0% (loop): скачок на 200% — полоса за пределами, скачок не виден.
-           В исходном состоянии (0-5 сек) и после цикла — блика НЕТ.
-           Цвет блика — ЧЁРНЫЙ (#000000). */
         .rank-up-verdict-text {
             position: relative;
             display: inline-block;
@@ -1215,7 +1205,6 @@
             z-index: 999999998 !important;
             pointer-events: none !important;
             overflow: hidden !important;
-            clip-path: inset(0) !important;
         }
         #balloonLayer canvas {
             position: absolute !important;
@@ -1240,6 +1229,7 @@
             touch-action: none !important;
             will-change: transform !important;
             transform-origin: center center !important;
+            display: none; /* ФИКС (баг 3): изначально скрыт, показывается только когда въезжает в viewport */
         }
         .balloon-dom-item.dragging {
             cursor: grabbing !important;
@@ -1954,8 +1944,10 @@
                     x = Math.random() * (W - BALLOON_W);
                 }
 
-                // ФИКС (баг 1): старт ОЧЕНЬ далеко за нижней границей — 1200+ px.
-                // overflow: hidden + clip-path: inset(0) на #balloonLayer режут всё, что за пределами viewport.
+                // ФИКС (баг 3): ГАРАНТИРОВАННЫЙ плавный выезд из-под низа.
+                // y = H + 1200 (далеко за границей), display: none (скрыт).
+                // В физике: пока y > H + 20 — display: none; как только y <= H + 20 — display: block.
+                // Никаких CSS-хаков (overflow/clip-path) — только явный display.
                 const y = H + 1200 + Math.random() * 200;
 
                 const el = document.createElement("div");
@@ -1964,6 +1956,7 @@
                 el.style.height = BALLOON_H + "px";
                 el.innerHTML = makeBalloonSvg(colorHex);
                 el.style.transform = `translate(${x}px, ${y}px)`;
+                el.style.display = "none"; // ФИКС (баг 3): изначально скрыт
                 balloonLayerEl.appendChild(el);
 
                 const balloon = {
@@ -1971,14 +1964,13 @@
                     x,
                     y,
                     vx: 0,
-                    // ФИКС (баг 1): сразу стартуем с UP_SPEED, без RELEASE_DELAY.
-                    // Шарик плавно едет из-за нижней границы вверх.
-                    vy: -(3.2 + Math.random() * 1.0),
+                    vy: -(3.2 + Math.random() * 1.0), // сразу летит вверх, плавный выезд
                     radius: BALLOON_W / 2,
                     dragging: false,
                     settled: false,
                     bounceLeft: 3,
-                    popped: false
+                    popped: false,
+                    visible: false // флаг: показан ли уже в viewport
                 };
                 BALLOONS.push(balloon);
                 attachBalloonHandlers(balloon);
@@ -2153,7 +2145,7 @@
             spawnPopConfetti(cx, cy);
         }
 
-        // ФИКС (баг 2): конфетти ещё быстрее — GRAV 1300, speed 400..800.
+        // ФИКС (баг 1): конфетти ещё быстрее — GRAV 1800, speed 500..1000, drag 0.98.
         function spawnPopConfetti(cx, cy) {
             ensureBalloonLayerSetup();
             if (!popConfettiCtx) return;
@@ -2163,17 +2155,17 @@
 
             for (let i = 0; i < COUNT; i++) {
                 const angle = Math.random() * Math.PI * 2;
-                const speedPxPerSec = 400 + Math.random() * 400;
+                const speedPxPerSec = 500 + Math.random() * 500;
                 popConfettiParticles.push({
                     x: cx,
                     y: cy,
                     vx: Math.cos(angle) * speedPxPerSec,
-                    vy: Math.sin(angle) * speedPxPerSec - 120,
+                    vy: Math.sin(angle) * speedPxPerSec - 140,
                     color: COLORS[Math.floor(Math.random() * COLORS.length)],
                     w: 4 + Math.random() * 3,
                     h: 10 + Math.random() * 8,
                     rot: Math.random() * Math.PI * 2,
-                    rotSpeed: (Math.random() - 0.5) * 16,
+                    rotSpeed: (Math.random() - 0.5) * 18,
                     fallenAt: null,
                     dead: false
                 });
@@ -2193,8 +2185,8 @@
                 const H = window.innerHeight;
                 popConfettiCtx.clearRect(0, 0, W, H);
 
-                const GRAV = 1300;
-                const AIR_DRAG = 0.985;
+                const GRAV = 1800;
+                const AIR_DRAG = 0.98;
 
                 for (let i = popConfettiParticles.length - 1; i >= 0; i--) {
                     const p = popConfettiParticles[i];
@@ -2237,6 +2229,11 @@
             popConfettiRafId = requestAnimationFrame(tick);
         }
 
+        // ФИКС (баг 2, 3):
+        // - Плавный возврат к UP_SPEED замедлен (0.05 за кадр вместо 0.15) — отскок от верха виден,
+        //   сила отскока зависит от скорости касания. После 3 отскоков от верха — settled.
+        // - display: none, пока шарик за нижней границей (y > H + 20). Как только въезжает — display: block.
+        //   Гарантирует плавный выезд из-под низа, независимо от CSS.
         function startBalloonPhysics() {
             if (balloonPhysicsRafId) return;
             let lastTime = performance.now();
@@ -2254,6 +2251,13 @@
                     const b = BALLOONS[i];
                     if (b.popped) continue;
                     if (b.dragging) continue;
+
+                    // ФИКС (баг 3): пока шарик за нижней границей — скрыт. Показываем, когда въезжает.
+                    const shouldBeVisible = b.y <= H + 20;
+                    if (shouldBeVisible !== b.visible) {
+                        b.visible = shouldBeVisible;
+                        b.el.style.display = shouldBeVisible ? "block" : "none";
+                    }
 
                     if (b.settled) {
                         if (Math.abs(b.vx) > 0.05) {
@@ -2277,8 +2281,10 @@
                         continue;
                     }
 
+                    // ФИКС (баг 2): плавный возврат к UP_SPEED замедлен (0.05).
+                    // Только если шарик летит вниз (vy > UP_SPEED) и уже не в верхней точке (b.y > 2).
                     if (b.vy > UP_SPEED && b.y > 2) {
-                        b.vy += (UP_SPEED - b.vy) * 0.15;
+                        b.vy += (UP_SPEED - b.vy) * 0.05;
                         if (b.vy < UP_SPEED) b.vy = UP_SPEED;
                     }
 
@@ -2295,6 +2301,8 @@
                         b.vx = -Math.abs(b.vx) * 0.85;
                     }
 
+                    // ФИКС (баг 2): отскок от верхней границы. Сила = |vy| * 0.85 (зависит от скорости касания).
+                    // Плавный возврат (0.05) даст шарику заметно дёрнуться вниз и плавно вернуться вверх.
                     if (b.y <= 0) {
                         b.y = 0;
                         if (b.bounceLeft > 0) {
@@ -3054,7 +3062,6 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
-                    // ФИКС (баг 3А, 3Б): data-text для ::after, чёрный контур через класс.
                     const verdictText = `ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()}`;
                     verdictBlock.innerHTML = `${newRank.emoji} <span class="rank-up-verdict-text" data-text="${verdictText}" style="--rank-color: ${newRank.color};">${verdictText}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important;`;
