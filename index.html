@@ -1887,9 +1887,6 @@
             `;
         }
 
-        // ФИКС (п.2): stagger — каждый шарик в случайном порядке выходит из невидимости.
-        // b.opacityDelay = случайная задержка перед началом проявления (0..1.35 сек).
-        // b.elapsed = время с момента спавна (растёт в физике).
         function spawnBalloons(colorHex) {
             ensureBalloonLayerSetup();
             if (!balloonLayerEl) return;
@@ -2201,7 +2198,6 @@
                     const b = BALLOONS[i];
                     if (b.popped) continue;
 
-                    // ФИКС (п.2): stagger — каждый шарик проявляется после своей задержки.
                     b.elapsed += dt;
                     if (b.elapsed >= b.opacityDelay && b.opacity < 1) {
                         b.opacity = Math.min(1, b.opacity + dt / OPACITY_FADE_TIME);
@@ -2552,18 +2548,20 @@
 
             if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) {
                 const rarityColorForNew = getRarityByKey(item.rarityKey).color;
-                fireRankHeartConfetti(rarityColorForNew);
-                if (!isMuted) {
-                    try {
-                        hlopushkaAudio.currentTime = 0;
-                        hlopushkaAudio.volume = currentVolume;
-                        hlopushkaAudio.play().catch(() => {});
-                    } catch (_) {}
-                }
+                // ФИКС (мерцание): конфетти + звук для новых мификов/легендарок — через 500 мс,
+                // чтобы flash уже начал затухать, и не было одновременной перерисовки всего экрана.
+                setTimeout(() => {
+                    fireRankHeartConfetti(rarityColorForNew);
+                    if (!isMuted) {
+                        try {
+                            hlopushkaAudio.currentTime = 0;
+                            hlopushkaAudio.volume = currentVolume;
+                            hlopushkaAudio.play().catch(() => {});
+                        } catch (_) {}
+                    }
+                }, 500);
             }
 
-            // ФИКС (п.1): шарики — ТОЛЬКО для повторов с повышением ранга.
-            // Для новых мификов/легендарок — шарики полностью убраны (мерцание исчезает).
             let shouldSpawnBalloons = false;
             let balloonColor = null;
             if (!isNew && upgradedRank) {
