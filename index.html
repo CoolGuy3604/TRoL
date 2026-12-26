@@ -1887,6 +1887,9 @@
             `;
         }
 
+        // ФИКС (п.2): stagger — каждый шарик в случайном порядке выходит из невидимости.
+        // b.opacityDelay = случайная задержка перед началом проявления (0..1.35 сек).
+        // b.elapsed = время с момента спавна (растёт в физике).
         function spawnBalloons(colorHex) {
             ensureBalloonLayerSetup();
             if (!balloonLayerEl) return;
@@ -1918,7 +1921,9 @@
                     settled: false,
                     bounceLeft: 3,
                     popped: false,
-                    opacity: 0
+                    opacity: 0,
+                    opacityDelay: i * 0.15 + Math.random() * 0.3,
+                    elapsed: 0
                 };
                 BALLOONS.push(balloon);
                 attachBalloonHandlers(balloon);
@@ -2196,7 +2201,9 @@
                     const b = BALLOONS[i];
                     if (b.popped) continue;
 
-                    if (b.opacity < 1) {
+                    // ФИКС (п.2): stagger — каждый шарик проявляется после своей задержки.
+                    b.elapsed += dt;
+                    if (b.elapsed >= b.opacityDelay && b.opacity < 1) {
                         b.opacity = Math.min(1, b.opacity + dt / OPACITY_FADE_TIME);
                         b.el.style.opacity = b.opacity.toFixed(3);
                     }
@@ -2555,19 +2562,15 @@
                 }
             }
 
+            // ФИКС (п.1): шарики — ТОЛЬКО для повторов с повышением ранга.
+            // Для новых мификов/легендарок — шарики полностью убраны (мерцание исчезает).
             let shouldSpawnBalloons = false;
             let balloonColor = null;
-            if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) {
-                shouldSpawnBalloons = true;
-                balloonColor = getRarityByKey(item.rarityKey).color;
-            } else if (!isNew && upgradedRank) {
+            if (!isNew && upgradedRank) {
                 shouldSpawnBalloons = true;
                 balloonColor = upgradedRank.color;
             }
 
-            // ФИКС (п.1): spawnBalloons — через 1000 мс (как у повторов с повышением ранга).
-            // Это убирает мерцание: flash, glow, конфетти, new-rarity-title успевают отработать
-            // до появления шариков. Одновременной перерисовки всего экрана нет.
             if (shouldSpawnBalloons && balloonColor) {
                 if (balloonSpawnTimeoutId) clearTimeout(balloonSpawnTimeoutId);
                 balloonSpawnTimeoutId = setTimeout(() => {
