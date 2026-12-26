@@ -1887,9 +1887,6 @@
             `;
         }
 
-        // ФИКС (п.2): 8 шариков, случайный x по всей ширине, y у нижней границы.
-        // opacity: 0 при спавне → плавно проявляются в физике.
-        // vy — минимальная скорость вверх (1.53..2.04).
         function spawnBalloons(colorHex) {
             ensureBalloonLayerSetup();
             if (!balloonLayerEl) return;
@@ -2179,17 +2176,13 @@
             popConfettiRafId = requestAnimationFrame(tick);
         }
 
-        // ФИКС (п.2, п.3):
-        // - Плавное проявление: b.opacity += dt / 0.8 (за 0.8 сек до 100%). Если b.y <= H/2 → opacity = 1.
-        // - Отскок от верха: Math.max(|vy| * 0.85, MIN_BOUNCE) где MIN_BOUNCE = 2.5 — заметный отскок.
-        // - GRAV_UP = -0.4, плавный клэмп к MIN_UP_SPEED (0.05 за кадр).
         function startBalloonPhysics() {
             if (balloonPhysicsRafId) return;
             let lastTime = performance.now();
             const MIN_UP_SPEED = -1.53;
             const GRAV_UP = -0.4;
             const MIN_BOUNCE = 2.5;
-            const OPACITY_FADE_TIME = 0.8;
+            const OPACITY_FADE_TIME = 0.4;
 
             function tick(now) {
                 const dtMs = now - lastTime;
@@ -2203,12 +2196,10 @@
                     const b = BALLOONS[i];
                     if (b.popped) continue;
 
-                    // ФИКС (п.2): плавное проявление.
                     if (b.opacity < 1) {
                         b.opacity = Math.min(1, b.opacity + dt / OPACITY_FADE_TIME);
                         b.el.style.opacity = b.opacity.toFixed(3);
                     }
-                    // Гарантия: если долетел до середины — opacity = 1.
                     if (b.y <= H / 2 && b.opacity < 1) {
                         b.opacity = 1;
                         b.el.style.opacity = "1";
@@ -2255,8 +2246,6 @@
                         b.vx = -Math.abs(b.vx) * 0.85;
                     }
 
-                    // ФИКС (п.3): отскок от верха — Math.max(|vy| * 0.85, MIN_BOUNCE).
-                    // Даже при медленном касании — заметный отскок (MIN_BOUNCE = 2.5).
                     if (b.y <= 0) {
                         b.y = 0;
                         if (b.bounceLeft > 0) {
@@ -2273,7 +2262,6 @@
                         b.vy = -Math.abs(b.vy) * 0.85;
                     }
 
-                    // ФИКС (п.3): плавный клэмп к MIN_UP_SPEED.
                     if (b.vy > MIN_UP_SPEED && b.vy < 0 && b.y > 2) {
                         b.vy += (MIN_UP_SPEED - b.vy) * 0.05;
                         if (b.vy < MIN_UP_SPEED) b.vy = MIN_UP_SPEED;
@@ -2351,7 +2339,6 @@
                 }
             }
 
-            // ФИКС (п.1): allow-medal-overflow добавляется И для isNew (текст редкости не обрезается).
             if ((!isNew && upgradedRank) || isNew) {
                 win.classList.add("allow-medal-overflow");
                 if (overflowCleanupTimeoutId) clearTimeout(overflowCleanupTimeoutId);
@@ -2578,13 +2565,15 @@
                 balloonColor = upgradedRank.color;
             }
 
-            // ФИКС (п.2): spawnBalloons — СРАЗУ (без setTimeout 1000 мс).
+            // ФИКС (п.1): spawnBalloons — через 1000 мс (как у повторов с повышением ранга).
+            // Это убирает мерцание: flash, glow, конфетти, new-rarity-title успевают отработать
+            // до появления шариков. Одновременной перерисовки всего экрана нет.
             if (shouldSpawnBalloons && balloonColor) {
                 if (balloonSpawnTimeoutId) clearTimeout(balloonSpawnTimeoutId);
                 balloonSpawnTimeoutId = setTimeout(() => {
                     spawnBalloons(balloonColor);
                     balloonSpawnTimeoutId = null;
-                }, 0);
+                }, 1000);
             }
 
             isResultScreen = true;
