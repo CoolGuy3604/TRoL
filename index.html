@@ -1213,6 +1213,40 @@
             pointer-events: none !important;
             filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35));
         }
+
+        /* ===== НОВОЕ (ТЗ): ТУЛТИП ДЛЯ СТРОКИ РАНГА ===== */
+        .rank-tooltip-host {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+        .rank-tooltip-host::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 10px);
+            transform: translateX(-50%) translateY(4px);
+            background: #141a2c;
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 12px;
+            padding: 8px 14px;
+            font-size: 0.85rem;
+            font-weight: normal;
+            line-height: 1.35;
+            white-space: nowrap;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.15s ease, transform 0.15s ease;
+            z-index: 1000000;
+        }
+        .rank-tooltip-host:hover::after {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
     </style>
 </head>
 <body>
@@ -3202,12 +3236,32 @@
                     infoDup.style.display = "none";
                 }
 
+                // ===== НОВОЕ (ТЗ): СТРОКА РАНГА ВСЕГДА ВИДНА + ТУЛТИП =====
+                const thresholds = RANK_THRESHOLDS[item.rarityKey] || RANK_THRESHOLDS.common;
+                const dupCount = Number(invRecord.duplicatesCount) || 0;
+
+                let rankLineText;
+                let rankTooltipText;
+
                 if (rankInfo.key === "none") {
-                    infoRank.style.display = "none";
+                    const nToBronze = Math.max(0, thresholds.bronze - dupCount);
+                    rankLineText = `✖️ Без ранга`;
+                    rankTooltipText = `Необходимое количество повторов для получения предметом ранга - ${nToBronze}`;
                 } else {
-                    infoRank.style.display = "block";
-                    infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-metal-glint" style="--rank-color: ${rankInfo.color};">${rankInfo.name}</span>`;
+                    rankLineText = `${rankInfo.emoji} Ранг: <span class="rank-metal-glint" style="--rank-color: ${rankInfo.color};">${rankInfo.name}</span>`;
+                    if (rankInfo.key === "bronze") {
+                        const nToSilver = Math.max(0, thresholds.silver - dupCount);
+                        rankTooltipText = `Необходимое количество повторов для получения следующего ранга - ${nToSilver}`;
+                    } else if (rankInfo.key === "silver") {
+                        const nToGold = Math.max(0, thresholds.gold - dupCount);
+                        rankTooltipText = `Необходимое количество повторов для получения следующего ранга - ${nToGold}`;
+                    } else {
+                        rankTooltipText = `Достигнут максимальный ранг`;
+                    }
                 }
+
+                infoRank.style.display = "block";
+                infoRank.innerHTML = `<span class="rank-tooltip-host" data-tooltip="${rankTooltipText}">${rankLineText}</span>`;
             }
             
             sidePanel.style.borderColor = rarity.color;
