@@ -633,40 +633,18 @@
         .rank-up-medal-active.pos-silver { top: 101px; right: 3px; }
         .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
 
-        /* НОВОЕ (ТЗ №2): Слой 1 — «Дыхание» активной медали.
-           БЕЗ изменения размера/масштаба — только плавная пульсация ореола в цвет ранга + brightness. */
-        @keyframes activeMedalBreath {
-            0%, 100% {
-                filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800)) brightness(1);
-            }
-            50% {
-                filter: drop-shadow(0 0 9px var(--rarity-color, #ffc800)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.4)) brightness(1.1);
-            }
-        }
-
-        /* НОВОЕ (ТЗ №2): Слой 2 — «Блик» (мягкое радиальное пятно, проплывающее по медали).
-           Белый центр + цветной ореол ранга, плавное появление/растворение, БЕЗ резких «вкл/выкл». */
-        @keyframes medalGlintSweep {
+        /* НОВОЕ (ТЗ №2): Бегущий градиент-перелив (механика shimmerGlow, но через background-position).
+           НЕ мигает — непрерывно движется. Размер/позиция медали не меняются. */
+        @keyframes medalShimmerSweep {
             0% {
-                transform: translateX(-130%);
-                opacity: 0;
-            }
-            15% {
-                opacity: 0.55;
-            }
-            50% {
-                opacity: 0.55;
-            }
-            85% {
-                opacity: 0;
+                background-position: 120% 0;
             }
             100% {
-                transform: translateX(130%);
-                opacity: 0;
+                background-position: -40% 0;
             }
         }
 
-        /* Псевдоэлемент-блик для обоих мест: кейс (.rank-up-medal-active) и инвентарь (.card-rank-medal) */
+        /* Псевдоэлемент-перелив для обоих мест: кейс (.rank-up-medal-active) и инвентарь (.card-rank-medal) */
         .rank-up-medal-active::after,
         .card-rank-medal::after {
             content: "" !important;
@@ -675,18 +653,22 @@
             left: 0 !important;
             width: 100% !important;
             height: 100% !important;
-            background: radial-gradient(
-                circle at 50% 50%,
-                rgba(255, 255, 255, 0.85) 0%,
-                rgba(255, 255, 255, 0.35) 30%,
-                var(--rarity-color, #ffc800) 60%,
-                rgba(255, 255, 255, 0) 80%
+            background: linear-gradient(
+                110deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0) 40%,
+                var(--rarity-color, #ffc800) 48%,
+                #ffffff 52%,
+                var(--rarity-color, #ffc800) 56%,
+                rgba(255, 255, 255, 0) 64%,
+                rgba(255, 255, 255, 0) 100%
             ) !important;
-            opacity: 0 !important;
+            background-size: 250% 100% !important;
+            background-position: 120% 0 !important;
+            opacity: 0.45 !important;
             mix-blend-mode: screen !important;
             pointer-events: none !important;
-            animation: medalGlintSweep 4s ease-in-out infinite !important;
-            animation-delay: -2s !important;
+            animation: medalShimmerSweep 4s linear infinite !important;
         }
 
         /* НОВОЕ (ТЗ №2): Усиленная тряска экрана 0.42s с амплитудой до 18px */
@@ -1045,7 +1027,7 @@
         }
 
         /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
-           слой 1 (дыхание) + слой 2 (блик) через ::after, БЕЗ изменения размера */
+           бегущий градиент-перелив через ::after, БЕЗ изменения размера */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -1058,7 +1040,6 @@
             display: inline-block !important;
             overflow: hidden !important;
             border-radius: 50% !important;
-            animation: activeMedalBreath 4s ease-in-out infinite !important;
         }
 
         /* НОВОЕ: Обёртка слова ранга и звёздочки вокруг него в модалке */
@@ -1991,7 +1972,7 @@
                 }, 570);
 
                 // 2) Через 550 мс (приземление, finalPop гарантированно завершена):
-                //    - переключаем анимацию активной медали на бесконечную activeMedalBreath
+                //    - переключаем анимацию активной медали (снимаем medalUnifiedSlam, оставляем ::after-перелив)
                 //    - переносим активную медаль в body (position: fixed), чтобы она была строго ПОВЕРХ трещин
                 //    - запускаем тряску .screen-impact-shake на .app (450 мс)
                 //    - запускаем SVG-трещины в цвет ранга, центрированные на активной медали
@@ -2014,7 +1995,7 @@
                         portalEl.style.height = rect.height + "px";
                         portalEl.style.margin = "0";
                         portalEl.style.zIndex = "999999";
-                        portalEl.style.animation = "activeMedalBreath 4s ease-in-out infinite";
+                        portalEl.style.animation = "none";
                         document.body.appendChild(portalEl);
                         activeMedalPortalEl = portalEl;
                         // Прячем оригинал внутри карточки, чтобы не дублировался
@@ -2836,7 +2817,7 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
-                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для анимации activeMedalBreath + блик
+                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для бегущего градиента-перелива
                             const rankMedalHtml = rankInfo.key !== 'none'
                                 ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
