@@ -1779,7 +1779,7 @@
             if (arrowTop) arrowTop.classList.remove('animate');
             if (arrowBottom) arrowBottom.classList.remove('animate');
         }
-        
+
         function startArrowsAnimation() {
             const arrowTop = document.getElementById('arrowTop');
             const arrowBottom = document.getElementById('arrowBottom');
@@ -2581,16 +2581,14 @@
 
             if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) {
                 const rarityColorForNew = getRarityByKey(item.rarityKey).color;
-                setTimeout(() => {
-                    fireRankHeartConfetti(rarityColorForNew);
-                    if (!isMuted) {
-                        try {
-                            hlopushkaAudio.currentTime = 0;
-                            hlopushkaAudio.volume = currentVolume;
-                            hlopushkaAudio.play().catch(() => {});
-                        } catch (_) {}
-                    }
-                }, 500);
+                fireRankHeartConfetti(rarityColorForNew);
+                if (!isMuted) {
+                    try {
+                        hlopushkaAudio.currentTime = 0;
+                        hlopushkaAudio.volume = currentVolume;
+                        hlopushkaAudio.play().catch(() => {});
+                    } catch (_) {}
+                }
             }
 
             let shouldSpawnBalloons = false;
