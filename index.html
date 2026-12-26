@@ -634,7 +634,7 @@
         .rank-up-medal-active.pos-gold   { top: 169px; right: 3px; }
 
         /* НОВОЕ (ТЗ №2): «Дыхание» ореола для КЕЙСА (.rank-up-medal-active).
-           Усиленное: два цветных слоя постоянно + три слоя на пике. Без brightness, без transform. */
+           НЕ ТРОГАЕМ — идеально. */
         @keyframes medalBreathCase {
             0%, 100% {
                 filter: drop-shadow(0 0 8px var(--rarity-color, #ffc800)) drop-shadow(0 0 16px var(--rarity-color, #ffc800));
@@ -645,13 +645,13 @@
         }
 
         /* НОВОЕ (ТЗ №2): «Дыхание» ореола для ИНВЕНТАРЯ (.card-rank-medal).
-           Усиленное, но компактное (медаль маленькая): один слой постоянно, два на пике. Без brightness, без transform. */
+           Усиленное: один слой постоянно, два на пике. Без brightness, без transform. */
         @keyframes medalBreathInventory {
             0%, 100% {
-                filter: drop-shadow(0 0 6px var(--rarity-color, #ffc800));
+                filter: drop-shadow(0 0 8px var(--rarity-color, #ffc800));
             }
             50% {
-                filter: drop-shadow(0 0 14px var(--rarity-color, #ffc800)) drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+                filter: drop-shadow(0 0 18px var(--rarity-color, #ffc800)) drop-shadow(0 0 12px rgba(255, 255, 255, 0.55));
             }
         }
 
@@ -1011,7 +1011,9 @@
         }
 
         /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
-           усиленное «дыхание» ореола (medalBreathInventory), БЕЗ изменения размера, overflow: visible */
+           чёткий цветной контур (в цвет ранга) + усиленное «дыхание» ореола.
+           overflow: visible — свечение выходит за рамку карточки.
+           БЕЗ изменения размера. */
         .card-rank-medal {
             position: absolute !important;
             top: 11px !important;
@@ -1024,6 +1026,8 @@
             display: inline-block !important;
             overflow: visible !important;
             animation: medalBreathInventory 3.5s ease-in-out infinite !important;
+            -webkit-text-stroke: 1px var(--rarity-color) !important;
+            paint-order: stroke fill !important;
         }
 
         /* НОВОЕ: Обёртка слова ранга и звёздочки вокруг него в модалке */
@@ -1125,6 +1129,12 @@
             background: linear-gradient(135deg, rgba(222,227,242,0.05), rgba(222,227,242,0.02));
             overflow: hidden !important;
             z-index: 1;
+        }
+
+        /* НОВОЕ (ТЗ №2): Только у .item-card в инвентаре — overflow: visible,
+           чтобы свечение медали выходило за рамку карточки. */
+        .item-card {
+            overflow: visible !important;
         }
 
         /* ЭФФЕКТ ХОВЕРА СТРОГО ДЛЯ ИНВЕНТАРЯ (Исключаем Коллекцию) */
@@ -2801,7 +2811,7 @@
                             const isUnviewed = invRecord && invRecord.unviewed === true;
                             
                             const rankInfo = getItemRank(item, (invRecord && invRecord.duplicatesCount) || 0);
-                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для «дыхания» ореола (инвентарь)
+                            // НОВОЕ (ТЗ №2): передаём цвет ранга через --rarity-color для контура + «дыхания» ореола (инвентарь)
                             const rankMedalHtml = rankInfo.key !== 'none'
                                 ? `<span class="card-rank-medal" style="--rarity-color: ${rankInfo.color};">${rankInfo.emoji}</span>`
                                 : '';
