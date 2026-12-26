@@ -1093,43 +1093,13 @@
             }
         }
 
+        /* ФИКС (баг 3): блик полностью убран. Только белый текст + чёрный контур. */
         .rank-up-verdict-text {
-            position: relative;
             display: inline-block;
             font-weight: bold;
             color: #ffffff;
             -webkit-text-stroke: 1.5px #000000;
             text-shadow: 1px 1px 2px #000;
-        }
-        .rank-up-verdict-text::after {
-            content: attr(data-text);
-            position: absolute;
-            left: 0;
-            top: 0;
-            color: transparent;
-            background: linear-gradient(
-                110deg,
-                transparent 0%,
-                transparent 40%,
-                #000000 45%,
-                #000000 55%,
-                transparent 60%,
-                transparent 100%
-            );
-            background-size: 200% 100%;
-            background-position: 200% 0;
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-            pointer-events: none;
-            -webkit-text-stroke: 0 !important;
-            text-shadow: none !important;
-            animation: rankUpVerdictGlintAnim 8s linear infinite;
-        }
-        @keyframes rankUpVerdictGlintAnim {
-            0% { background-position: 200% 0; }
-            62.5% { background-position: 200% 0; }
-            100% { background-position: 0% 0; }
         }
 
         .slot-item, .item-card {
@@ -1195,7 +1165,6 @@
             box-shadow: 0 0 10px rgba(255, 20, 20, 0.4) !important;
         }
 
-        /* НОВОЕ (ТЗ №3): Изолированный слой для воздушных шариков. */
         #balloonLayer {
             position: fixed !important;
             top: 0 !important;
@@ -1229,7 +1198,7 @@
             touch-action: none !important;
             will-change: transform !important;
             transform-origin: center center !important;
-            display: none; /* ФИКС (баг 3): изначально скрыт, показывается только когда въезжает в viewport */
+            display: none;
         }
         .balloon-dom-item.dragging {
             cursor: grabbing !important;
@@ -1944,10 +1913,6 @@
                     x = Math.random() * (W - BALLOON_W);
                 }
 
-                // ФИКС (баг 3): ГАРАНТИРОВАННЫЙ плавный выезд из-под низа.
-                // y = H + 1200 (далеко за границей), display: none (скрыт).
-                // В физике: пока y > H + 20 — display: none; как только y <= H + 20 — display: block.
-                // Никаких CSS-хаков (overflow/clip-path) — только явный display.
                 const y = H + 1200 + Math.random() * 200;
 
                 const el = document.createElement("div");
@@ -1956,7 +1921,7 @@
                 el.style.height = BALLOON_H + "px";
                 el.innerHTML = makeBalloonSvg(colorHex);
                 el.style.transform = `translate(${x}px, ${y}px)`;
-                el.style.display = "none"; // ФИКС (баг 3): изначально скрыт
+                el.style.display = "none";
                 balloonLayerEl.appendChild(el);
 
                 const balloon = {
@@ -1964,13 +1929,14 @@
                     x,
                     y,
                     vx: 0,
-                    vy: -(3.2 + Math.random() * 1.0), // сразу летит вверх, плавный выезд
+                    // ФИКС (баг 1): медленнее — было -(3.2..4.2), стало -(1.8..2.4)
+                    vy: -(1.8 + Math.random() * 0.6),
                     radius: BALLOON_W / 2,
                     dragging: false,
                     settled: false,
                     bounceLeft: 3,
                     popped: false,
-                    visible: false // флаг: показан ли уже в viewport
+                    visible: false
                 };
                 BALLOONS.push(balloon);
                 attachBalloonHandlers(balloon);
@@ -2085,7 +2051,7 @@
                             balloon.vy = dirY * targetMagFrame;
                         } else {
                             balloon.vx = 0;
-                            balloon.vy = -(3.2 + Math.random() * 1.0);
+                            balloon.vy = -(1.8 + Math.random() * 0.6);
                         }
 
                         balloon.settled = false;
@@ -2106,7 +2072,7 @@
                     balloon.dragging = false;
                     el.classList.remove("dragging");
                     balloon.vx = 0;
-                    balloon.vy = -(3.2 + Math.random() * 1.0);
+                    balloon.vy = -(1.8 + Math.random() * 0.6);
                     balloon.settled = false;
                     balloon.bounceLeft = 3;
                     velSamples = [];
@@ -2145,7 +2111,6 @@
             spawnPopConfetti(cx, cy);
         }
 
-        // ФИКС (баг 1): конфетти ещё быстрее — GRAV 1800, speed 500..1000, drag 0.98.
         function spawnPopConfetti(cx, cy) {
             ensureBalloonLayerSetup();
             if (!popConfettiCtx) return;
@@ -2229,15 +2194,13 @@
             popConfettiRafId = requestAnimationFrame(tick);
         }
 
-        // ФИКС (баг 2, 3):
-        // - Плавный возврат к UP_SPEED замедлен (0.05 за кадр вместо 0.15) — отскок от верха виден,
-        //   сила отскока зависит от скорости касания. После 3 отскоков от верха — settled.
-        // - display: none, пока шарик за нижней границей (y > H + 20). Как только въезжает — display: block.
-        //   Гарантирует плавный выезд из-под низа, независимо от CSS.
+        // ФИКС (баг 1, 2): скорость шариков меньше, отскок от верха — честный.
+        // Убран блок «плавный возврат к UP_SPEED» — он гасил отскок от верха.
+        // Теперь шарик скачет по экрану (мяч в коробке), затухает, через 3 отскока от верха — settled.
         function startBalloonPhysics() {
             if (balloonPhysicsRafId) return;
             let lastTime = performance.now();
-            const UP_SPEED = -3.6;
+            const UP_SPEED = -1.8; // ФИКС (баг 1): было -3.6
 
             function tick(now) {
                 const dtMs = now - lastTime;
@@ -2252,7 +2215,6 @@
                     if (b.popped) continue;
                     if (b.dragging) continue;
 
-                    // ФИКС (баг 3): пока шарик за нижней границей — скрыт. Показываем, когда въезжает.
                     const shouldBeVisible = b.y <= H + 20;
                     if (shouldBeVisible !== b.visible) {
                         b.visible = shouldBeVisible;
@@ -2281,12 +2243,8 @@
                         continue;
                     }
 
-                    // ФИКС (баг 2): плавный возврат к UP_SPEED замедлен (0.05).
-                    // Только если шарик летит вниз (vy > UP_SPEED) и уже не в верхней точке (b.y > 2).
-                    if (b.vy > UP_SPEED && b.y > 2) {
-                        b.vy += (UP_SPEED - b.vy) * 0.05;
-                        if (b.vy < UP_SPEED) b.vy = UP_SPEED;
-                    }
+                    // ФИКС (баг 2): блок «плавный возврат к UP_SPEED» убран.
+                    // Шарик летает свободно между границами, как мяч в коробке.
 
                     b.vx *= Math.pow(0.995, dt * 60);
 
@@ -2301,8 +2259,8 @@
                         b.vx = -Math.abs(b.vx) * 0.85;
                     }
 
-                    // ФИКС (баг 2): отскок от верхней границы. Сила = |vy| * 0.85 (зависит от скорости касания).
-                    // Плавный возврат (0.05) даст шарику заметно дёрнуться вниз и плавно вернуться вверх.
+                    // ФИКС (баг 2): отскок от верхней границы — честный, как от боковых/нижней.
+                    // Сила = |vy| * 0.85 — зависит от скорости касания.
                     if (b.y <= 0) {
                         b.y = 0;
                         if (b.bounceLeft > 0) {
@@ -3062,8 +3020,9 @@
             const verdictBlock = document.getElementById("rollVerdictBlock");
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
+                    // ФИКС (баг 3): блик убран — только белый текст с чёрным контуром.
                     const verdictText = `ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()}`;
-                    verdictBlock.innerHTML = `${newRank.emoji} <span class="rank-up-verdict-text" data-text="${verdictText}" style="--rank-color: ${newRank.color};">${verdictText}</span> ${newRank.emoji}`;
+                    verdictBlock.innerHTML = `${newRank.emoji} <span class="rank-up-verdict-text">${verdictText}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important;`;
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
@@ -3634,7 +3593,7 @@
             if (verdictBlock) {
                 if (!isNew && rankUpgraded) {
                     const verdictText = `ПОВЫШЕНИЕ! ТЕКУЩИЙ РАНГ ПРЕДМЕТА: ${newRank.name.toUpperCase()}`;
-                    verdictBlock.innerHTML = `${newRank.emoji} <span class="rank-up-verdict-text" data-text="${verdictText}" style="--rank-color: ${newRank.color};">${verdictText}</span> ${newRank.emoji}`;
+                    verdictBlock.innerHTML = `${newRank.emoji} <span class="rank-up-verdict-text">${verdictText}</span> ${newRank.emoji}`;
                     verdictBlock.style.cssText = `display: block !important; background: ${newRank.color} !important; color: #ffffff !important; font-family: inherit !important; font-size: 1.65rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important;`;
                 } else if (!isNew) {
                     const arr = verdictTexts.duplicate;
