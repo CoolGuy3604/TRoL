@@ -1213,6 +1213,116 @@
             pointer-events: none !important;
             filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35));
         }
+
+        /* ===== ДОСТИЖЕНИЯ ===== */
+        .ach-half-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #fff;
+            margin: 0 0 20px 0;
+            padding: 0 10px;
+            text-align: left;
+        }
+        .ach-divider {
+            border: none;
+            height: 1px;
+            background: #ffffff;
+            margin: 30px 0;
+        }
+        .ach-list {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .ach-row {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 20px;
+            padding: 14px 18px;
+            position: relative;
+            transition: background 0.2s ease;
+        }
+        .ach-row:hover {
+            background: rgba(255,255,255,0.05);
+        }
+        .ach-img-wrap {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            flex-shrink: 0;
+            border-radius: 16px;
+            overflow: hidden;
+            background: rgba(0,0,0,0.4);
+        }
+        .ach-img {
+            width: 100px;
+            height: 100px;
+            object-fit: cover;
+            display: block;
+        }
+        .ach-img-wrap.rank-bronze { animation: medalBreathInventory 3.5s ease-in-out infinite; --rarity-color: #ff8c00; }
+        .ach-img-wrap.rank-silver { animation: medalBreathInventory 3.5s ease-in-out infinite; --rarity-color: #c0c0c0; }
+        .ach-img-wrap.rank-gold   { animation: medalBreathInventory 3.5s ease-in-out infinite; --rarity-color: #ffc800; }
+        .ach-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .ach-name { font-size: 1.2rem; font-weight: bold; color: #fff; }
+        .ach-condition { font-size: 0.95rem; color: #b5bed9; line-height: 1.4; word-break: break-word; }
+        .ach-date { font-size: 0.85rem; color: #8892b0; margin-top: 2px; }
+        .ach-row.unobtained .ach-name { color: #8892b0; }
+        .ach-row.unobtained .ach-condition { color: #667090; }
+        .ach-row.unobtained .ach-img { filter: grayscale(1) opacity(0.55); }
+        .ach-row.unobtained .ach-img-wrap { animation: none !important; }
+
+        #achievementToastLayer {
+            position: fixed !important;
+            right: 20px !important;
+            bottom: 20px !important;
+            z-index: 1000000 !important;
+            display: flex !important;
+            flex-direction: column !important;
+            gap: 12px !important;
+            pointer-events: none !important;
+        }
+        .ach-toast {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: linear-gradient(135deg, #1b2233, #0d1326);
+            border: 1px solid rgba(0,255,102,0.35);
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            min-width: 320px;
+            max-width: 400px;
+            transform: translateX(120%);
+            opacity: 0;
+            animation: achToastIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            pointer-events: auto;
+        }
+        .ach-toast.leaving { animation: achToastOut 0.35s ease-in forwards; }
+        @keyframes achToastIn { to { transform: translateX(0); opacity: 1; } }
+        @keyframes achToastOut { to { transform: translateX(120%); opacity: 0; } }
+        .ach-toast-img { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+        .ach-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .ach-toast-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #00ff66; font-weight: bold; }
+        .ach-toast-name { font-size: 1rem; font-weight: bold; color: #fff; word-break: break-word; }
+
+        #achievementTooltip {
+            position: fixed !important;
+            z-index: 1000001 !important;
+            background: #0d1326;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 14px;
+            padding: 10px 14px;
+            max-width: 320px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            display: none;
+            pointer-events: none;
+        }
+        #achievementTooltip .tt-name { font-size: 1rem; font-weight: bold; color: #fff; margin-bottom: 4px; }
+        #achievementTooltip .tt-progress { font-size: 0.9rem; color: #b5bed9; line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -1248,9 +1358,10 @@
                 <button class="tab-btn" data-tab="inventory" style="position: relative;">🎒 Инвентарь <span id="invDot"></span></button>
                 <button class="tab-btn" data-tab="collection">📖 Коллекция</button>
                 <button class="tab-btn" data-tab="stats">📊 Статистика</button>
+                <button class="tab-btn" data-tab="achievements">🏆 Достижения</button>
             </div>
 
-            <div class="app-project-title" style="font-family: 'Great Vibes', cursive !important; font-size: 4rem !important; font-weight: bold !important; color: #ff18ab !important; text-shadow: 0 0 15px rgba(255, 24, 171, 0.6) !important; letter-spacing: 0px !important; white-space: nowrap !important; box-sizing: border-box !important; margin: 0 !important; text-align: center !important;">The Roulette of Love</div>
+            <div class="app-project-title" style="font-family: 'Great Vibes', cursive !important; font-size: 4rem !important; font-weight: bold !important; color: #ff18ab !important; text-shadow: 0 0 15px rgba(255, 24, 171, 0.6) !important; letter-spacing: 0px !important; white-space: nowrap !important; box-sizing: border-box !important; margin: 0 0 0 40px !important; text-align: center !important;">The Roulette of Love</div>
 
             <div class="audio-controls" style="margin-bottom: 0 !important; margin-left: 0 !important;">
                 <button id="muteBtn" class="small-reset" style="background: none; padding: 0; font-size: 1.2rem; cursor: pointer;">🔊</button>
@@ -1282,6 +1393,10 @@
         <div id="statsTab" class="tab-content">
             <div class="stats-panel-rows" id="globalStatsContainer" style="display: flex; flex-direction: column; gap: 20px; padding: 20px 10px; font-size: 1.15rem; color: #fff;"></div>
         </div>
+
+        <div id="achievementsTab" class="tab-content">
+            <div id="achievementsContainer"></div>
+        </div>
     </div>
 
     <div id="descModal" class="modal-overlay" onclick="window.closeItemDescription()">
@@ -1308,6 +1423,9 @@
     <div id="balloonLayer">
         <canvas id="balloonPopConfettiCanvas" class="balloon-pop-confetti"></canvas>
     </div>
+
+    <div id="achievementToastLayer"></div>
+    <div id="achievementTooltip"></div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -1340,6 +1458,7 @@
             return audio;
         }
 
+        const achievementAudio = createPreloadedAudio('dostizenie.mp3');
         const clickAudio = createPreloadedAudio('click.mp3');
         const hlopushkaAudio = createPreloadedAudio('hlopushka.mp3');
 
@@ -1371,6 +1490,7 @@
         };
 
         const ALL_APP_SOUNDS = [
+            achievementAudio,
             clickAudio,
             hlopushkaAudio,
             ...BALLOON_POP_SOUNDS,
@@ -1442,6 +1562,61 @@
         const ITEMS = [
             { id: 1, name: "Счастливы вместе", img: "images/schastlivivmeste.png", rarityKey: "legendary", description: "Тот самый вечер, когда Солнышко с Котеночком впервые ощутили на вкус каплю безграничной свободы и полного отсутствия в их жизнях родителей. А еще арендовали Вуш-самокаты и перекатали всю центральную набережную на**й" }
         ];
+
+        const ACHIEVEMENTS = [
+            { id: 1,  name: "Достижение 1",  condition: "Получите первый обычный предмет",            img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:common" },
+            { id: 2,  name: "Достижение 2",  condition: "Получите первый редкий предмет",              img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:rare" },
+            { id: 3,  name: "Достижение 3",  condition: "Получите первый сверхредкий предмет",         img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:superRare" },
+            { id: 4,  name: "Достижение 4",  condition: "Получите первый эпический предмет",           img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:epic" },
+            { id: 5,  name: "Достижение 5",  condition: "Получите первый мифический предмет",          img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:mythic" },
+            { id: 6,  name: "Достижение 6",  condition: "Получите первый легендарный предмет",         img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:legendary" },
+            { id: 7,  name: "Достижение 7",  condition: "Соберите 1/3 обычных предметов",              img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:common" },
+            { id: 8,  name: "Достижение 8",  condition: "Соберите 1/3 редких предметов",               img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:rare" },
+            { id: 9,  name: "Достижение 9",  condition: "Соберите 1/3 сверхредких предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:superRare" },
+            { id: 10, name: "Достижение 10", condition: "Соберите 1/3 эпических предметов",            img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:epic" },
+            { id: 11, name: "Достижение 11", condition: "Соберите 1/3 мифических предметов",           img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:mythic" },
+            { id: 12, name: "Достижение 12", condition: "Соберите 1/3 легендарных предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:legendary" },
+            { id: 13, name: "Достижение 13", condition: "Соберите 50% обычных предметов",              img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:common" },
+            { id: 14, name: "Достижение 14", condition: "Соберите 50% редких предметов",               img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:rare" },
+            { id: 15, name: "Достижение 15", condition: "Соберите 50% сверхредких предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:superRare" },
+            { id: 16, name: "Достижение 16", condition: "Соберите 50% эпических предметов",            img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:epic" },
+            { id: 17, name: "Достижение 17", condition: "Соберите 50% мифических предметов",           img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:mythic" },
+            { id: 18, name: "Достижение 18", condition: "Соберите 50% легендарных предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:legendary" },
+            { id: 19, name: "Достижение 19", condition: "Соберите все обычные предметы",               img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:common" },
+            { id: 20, name: "Достижение 20", condition: "Соберите все редкие предметы",                img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:rare" },
+            { id: 21, name: "Достижение 21", condition: "Соберите все сверхредкие предметы",           img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:superRare" },
+            { id: 22, name: "Достижение 22", condition: "Соберите все эпические предметы",             img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:epic" },
+            { id: 23, name: "Достижение 23", condition: "Соберите все мифические предметы",            img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:mythic" },
+            { id: 24, name: "Достижение 24", condition: "Соберите все легендарные предметы",           img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:legendary" },
+            { id: 25, name: "Достижение 25", condition: "Получите первый бронзовый предмет",           img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "firstRank:bronze" },
+            { id: 26, name: "Достижение 26", condition: "Получите первый серебряный предмет",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "firstRank:silver" },
+            { id: 27, name: "Достижение 27", condition: "Получите первый золотой предмет",             img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "firstRank:gold" },
+            { id: 28, name: "Достижение 28", condition: "Соберите 1/3 всей коллекции",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdAll" },
+            { id: 29, name: "Достижение 29", condition: "Соберите 50% всей коллекции",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfAll" },
+            { id: 30, name: "Достижение 30", condition: "Соберите всю коллекцию",                      img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allCollection" },
+            { id: 31, name: "Достижение 31", condition: "Совершите первое вращение барабана",          img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "rolls:1" },
+            { id: 32, name: "Достижение 32", condition: "Совершите 100 вращений барабана",             img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "rolls:100" },
+            { id: 33, name: "Достижение 33", condition: "Совершите 500 вращений барабана",             img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "rolls:500" },
+            { id: 34, name: "Достижение 34", condition: "Совершите 1000 вращений барабана",            img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rolls:1000" },
+            { id: 35, name: "Достижение 35", condition: "Совершите 5000 вращений барабана",            img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rolls:5000" },
+            { id: 36, name: "Достижение 36", condition: "Совершите 10 000 вращений барабана",          img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:10000" },
+            { id: 37, name: "Достижение 37", condition: "Совершите 100 000 вращений барабана",         img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:100000" },
+            { id: 38, name: "Достижение 38", condition: "Совершите 500 000 вращений барабана",         img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:500000" },
+            { id: 39, name: "Достижение 39", condition: "Совершите 1 000 000 вращений барабана",       img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:1000000" },
+            { id: 40, name: "Достижение 40", condition: "Выбейте один и тот же предмет 3 раза подряд", img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "dryStreak:3" },
+            { id: 41, name: "Достижение 41", condition: "Посетите игру 3 дня подряд",                  img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "visitStreak:3" },
+            { id: 42, name: "Достижение 42", condition: "Посетите игру 7 дней подряд",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "visitStreak:7" },
+            { id: 43, name: "Достижение 43", condition: "Посетите игру 30 дней подряд",                img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "visitStreak:30" },
+            { id: 44, name: "Достижение 44", condition: "Посетите игру 60 дней подряд",                img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "visitStreak:60" },
+            { id: 45, name: "Достижение 45", condition: "Посетите игру 90 дней подряд",                img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "visitStreak:90" },
+            { id: 46, name: "Достижение 46", condition: "Посетите игру 180 дней подряд",               img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "visitStreak:180" },
+            { id: 47, name: "Достижение 47", condition: "Посетите игру 365 дней подряд",               img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "visitStreak:365" },
+            { id: 48, name: "Достижение 48", condition: "Лопните победный шарик",                      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "balloonPop" },
+            { id: 49, name: "Достижение 49", condition: "Измените громкость игры",                     img: "images/zaglushka.png", rank: "none",   hidden: true,  trigger: "volumeChange" },
+            { id: 50, name: "Достижение 50", condition: "Откройте один и тот же предмет 100 раз",      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "itemClicks:100" }
+        ];
+        const ACHIEVEMENTS_BY_ID = {};
+        ACHIEVEMENTS.forEach(a => ACHIEVEMENTS_BY_ID[a.id] = a);
 
         const itemsCountByRarity = {};
         for (const item of ITEMS) itemsCountByRarity[item.rarityKey] = (itemsCountByRarity[item.rarityKey] || 0) + 1;
@@ -1556,7 +1731,10 @@
             mostRollsInDayCount: 0,
             dailyCalendar: {},
             itemClicks: {},
-            itemRollCounters: {}
+            itemRollCounters: {},
+            achievements: {},
+            visitStreak: 0,
+            lastVisitDate: ""
         };
 
         const verdictTexts = {
@@ -1633,12 +1811,16 @@
                         totalRollsEver: 0, spinTimeMs: 0, firstItemName: "Нет предметов",
                         maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                         heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
-                        mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {}
+                        mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
+                        achievements: {}, visitStreak: 0, lastVisitDate: ""
                     };
                     
                     if (!extendedStats.dailyCalendar) extendedStats.dailyCalendar = {};
                     if (!extendedStats.itemClicks) extendedStats.itemClicks = {};
                     if (!extendedStats.itemRollCounters) extendedStats.itemRollCounters = {};
+                    if (!extendedStats.achievements) extendedStats.achievements = {};
+                    if (typeof extendedStats.visitStreak !== "number") extendedStats.visitStreak = 0;
+                    if (typeof extendedStats.lastVisitDate !== "string") extendedStats.lastVisitDate = "";
                     
                     inventory = inventory.filter(invItem => ITEMS.some(actualItem => actualItem.id === invItem.id));
                     
@@ -1651,13 +1833,17 @@
                         totalRollsEver: 0, spinTimeMs: 0, firstItemName: "Нет предметов",
                         maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                         heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
-                        mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {}
+                        mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
+                        achievements: {}, visitStreak: 0, lastVisitDate: ""
                     };
                     console.log("🟡 Аккаунт новый, в облаке нет старых данных. Инициализированы дефолтные значения.");
                 }
                 isDataLoaded = true;
+                updateVisitStreak();
                 updateUI();
                 updateStatsDisplay();
+                renderAchievements();
+                checkAchievements();
             } catch (error) {
                 console.error("🔴 КРИТИЧЕСКАЯ ОШИБКА ЗАГРУЗКИ:", error);
                 console.error("🔴 Код ошибки:", error.code);
@@ -1841,7 +2027,7 @@
             activeMedalPortalEl.style.display = visible ? "block" : "none";
         }
 
-        // ==================== НОВОЕ (ТЗ №3): ВОЗДУШНЫЕ ШАРИКИ ====================
+        // ==================== ВОЗДУШНЫЕ ШАРИКИ ====================
         function ensureBalloonLayerSetup() {
             if (!balloonLayerEl) {
                 balloonLayerEl = document.getElementById("balloonLayer");
@@ -2089,6 +2275,12 @@
             if (balloon.popped) return;
             balloon.popped = true;
 
+            if (!extendedStats._balloonPoppedOnce) {
+                extendedStats._balloonPoppedOnce = true;
+                saveExtendedStats();
+                checkAchievements();
+            }
+
             if (!isMuted && BALLOON_POP_SOUNDS.length > 0) {
                 const s = BALLOON_POP_SOUNDS[Math.floor(Math.random() * BALLOON_POP_SOUNDS.length)];
                 try {
@@ -2309,6 +2501,315 @@
 
         // ==================== КОНЕЦ БЛОКА ШАРИКОВ ====================
 
+        // ==================== ДОСТИЖЕНИЯ: ЛОГИКА ====================
+        function getLocalDateKey(d = new Date()) {
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, "0");
+            const day = String(d.getDate()).padStart(2, "0");
+            return `${y}-${m}-${day}`;
+        }
+
+        function updateVisitStreak() {
+            const today = getLocalDateKey();
+            const last = extendedStats.lastVisitDate || "";
+            if (last === today) {
+                return;
+            }
+            if (last) {
+                const [ly, lm, ld] = last.split("-").map(Number);
+                const lastDate = new Date(ly, lm - 1, ld);
+                const now = new Date();
+                const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                const diffDays = Math.round((todayDate - lastDate) / 86400000);
+                if (diffDays === 1) {
+                    extendedStats.visitStreak = (extendedStats.visitStreak || 0) + 1;
+                } else {
+                    extendedStats.visitStreak = 1;
+                }
+            } else {
+                extendedStats.visitStreak = 1;
+            }
+            extendedStats.lastVisitDate = today;
+            saveExtendedStats();
+        }
+
+        function countCollectedByRarity(rarityKey) {
+            const total = ITEMS.filter(i => i.rarityKey === rarityKey).length;
+            const got = ITEMS.filter(i => i.rarityKey === rarityKey && hasItem(i.id)).length;
+            return { total, got };
+        }
+
+        function isAchievementSatisfied(ach) {
+            const trig = ach.trigger || "";
+            const [key, arg] = trig.split(":");
+
+            if (key === "firstRarity") {
+                return ITEMS.some(i => i.rarityKey === arg && hasItem(i.id));
+            }
+            if (key === "thirdRarity" || key === "halfRarity" || key === "allRarity") {
+                const { total, got } = countCollectedByRarity(arg);
+                if (total === 0) return false;
+                if (key === "thirdRarity") return got >= Math.ceil(total / 3);
+                if (key === "halfRarity")  return got >= Math.ceil(total / 2);
+                return got >= total;
+            }
+            if (key === "firstRank") {
+                return inventory.some(rec => {
+                    const item = ITEMS.find(i => i.id === rec.id);
+                    if (!item) return false;
+                    const r = getItemRank(item, rec.duplicatesCount || 0);
+                    return r.key === arg;
+                });
+            }
+            if (key === "thirdAll" || key === "halfAll" || key === "allCollection") {
+                const total = ITEMS.length;
+                const got = getCollected().length;
+                if (total === 0) return false;
+                if (key === "thirdAll") return got >= Math.ceil(total / 3);
+                if (key === "halfAll")  return got >= Math.ceil(total / 2);
+                return got >= total;
+            }
+            if (key === "rolls") {
+                return (extendedStats.totalRollsEver || 0) >= Number(arg);
+            }
+            if (key === "dryStreak") {
+                return (extendedStats.maxDryStreak || 0) >= Number(arg);
+            }
+            if (key === "visitStreak") {
+                return (extendedStats.visitStreak || 0) >= Number(arg);
+            }
+            if (key === "balloonPop") {
+                return !!extendedStats._balloonPoppedOnce;
+            }
+            if (key === "volumeChange") {
+                return !!extendedStats._volumeChangedOnce;
+            }
+            if (key === "itemClicks") {
+                const limit = Number(arg);
+                return Object.values(extendedStats.itemClicks || {}).some(c => c >= limit);
+            }
+            return false;
+        }
+
+        function getAchievementProgressText(ach) {
+            const trig = ach.trigger || "";
+            const [key, arg] = trig.split(":");
+
+            if (key === "firstRarity") {
+                const items = ITEMS.filter(i => i.rarityKey === arg);
+                return `Собрано предметов этой редкости: ${items.filter(i => hasItem(i.id)).length} / ${items.length}`;
+            }
+            if (key === "thirdRarity" || key === "halfRarity" || key === "allRarity") {
+                const { total, got } = countCollectedByRarity(arg);
+                return `Собрано: ${got} / ${total}`;
+            }
+            if (key === "firstRank") {
+                const has = inventory.some(rec => {
+                    const item = ITEMS.find(i => i.id === rec.id);
+                    if (!item) return false;
+                    return getItemRank(item, rec.duplicatesCount || 0).key === arg;
+                });
+                return has ? "Получено!" : "Пока не получено";
+            }
+            if (key === "thirdAll" || key === "halfAll" || key === "allCollection") {
+                return `Собрано: ${getCollected().length} / ${ITEMS.length}`;
+            }
+            if (key === "rolls") {
+                return `Совершено: ${extendedStats.totalRollsEver || 0} / ${arg}`;
+            }
+            if (key === "dryStreak") {
+                return `Максимальная серия: ${extendedStats.maxDryStreak || 0} / ${arg}`;
+            }
+            if (key === "visitStreak") {
+                return `Дней подряд: ${extendedStats.visitStreak || 0} / ${arg}`;
+            }
+            if (key === "balloonPop") {
+                return "Секретное достижение";
+            }
+            if (key === "volumeChange") {
+                return "Секретное достижение";
+            }
+            if (key === "itemClicks") {
+                const max = Math.max(0, ...Object.values(extendedStats.itemClicks || {}));
+                return `Максимум открытий предмета: ${max} / ${arg}`;
+            }
+            return "";
+        }
+
+        function getAchievementDateStr(iso) {
+            const d = new Date(iso);
+            const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+            const day = d.getDate();
+            const month = months[d.getMonth()];
+            const year = d.getFullYear();
+            const hh = String(d.getHours()).padStart(2, "0");
+            const mm = String(d.getMinutes()).padStart(2, "0");
+            return `${day} ${month} ${year} года в ${hh}:${mm}`;
+        }
+
+        function checkAchievements() {
+            if (!extendedStats.achievements) extendedStats.achievements = {};
+            let changed = false;
+            for (const ach of ACHIEVEMENTS) {
+                if (extendedStats.achievements[ach.id]) continue;
+                if (isAchievementSatisfied(ach)) {
+                    extendedStats.achievements[ach.id] = { obtainedAt: new Date().toISOString() };
+                    changed = true;
+                    showAchievementToast(ach);
+                }
+            }
+            if (changed) {
+                saveAllDataToCloud();
+                renderAchievements();
+            }
+        }
+
+        const achievementToastQueue = [];
+        let achievementToastRunning = false;
+
+        function showAchievementToast(ach) {
+            achievementToastQueue.push(ach);
+            if (!achievementToastRunning) {
+                achievementToastRunning = true;
+                processAchievementToastQueue();
+            }
+        }
+
+        function processAchievementToastQueue() {
+            if (achievementToastQueue.length === 0) {
+                achievementToastRunning = false;
+                return;
+            }
+            const ach = achievementToastQueue.shift();
+            const layer = document.getElementById("achievementToastLayer");
+            if (!layer) { achievementToastRunning = false; return; }
+
+            const toast = document.createElement("div");
+            toast.className = "ach-toast";
+            toast.innerHTML = `
+                <img class="ach-toast-img" src="${ach.img}" alt="">
+                <div class="ach-toast-text">
+                    <div class="ach-toast-label">Достижение получено!</div>
+                    <div class="ach-toast-name">${escapeHtml(ach.name)}</div>
+                </div>
+            `;
+            layer.appendChild(toast);
+
+            if (!isMuted) {
+                try {
+                    achievementAudio.currentTime = 0;
+                    achievementAudio.volume = currentVolume;
+                    achievementAudio.play().catch(() => {});
+                } catch (_) {}
+            }
+
+            setTimeout(() => {
+                toast.classList.add("leaving");
+                setTimeout(() => {
+                    toast.remove();
+                    processAchievementToastQueue();
+                }, 400);
+            }, 4000);
+        }
+
+        function renderAchievements() {
+            const container = document.getElementById("achievementsContainer");
+            if (!container) return;
+
+            const obtained = [];
+            const unObtained = [];
+            for (const ach of ACHIEVEMENTS) {
+                const rec = extendedStats.achievements && extendedStats.achievements[ach.id];
+                if (rec) obtained.push({ ach, obtainedAt: rec.obtainedAt });
+                else unObtained.push(ach);
+            }
+            obtained.sort((a, b) => new Date(a.obtainedAt) - new Date(b.obtainedAt));
+
+            const unNormal = unObtained.filter(a => !a.hidden).sort((a, b) => a.id - b.id);
+            const unHidden = unObtained.filter(a => a.hidden).sort((a, b) => a.id - b.id);
+            const unOrdered = [...unNormal, ...unHidden];
+
+            function rowHtml(ach, isObtained, obtainedAt) {
+                const imgWrapClass = isObtained ? `ach-img-wrap rank-${ach.rank}` : "ach-img-wrap";
+                const imgSrc = isObtained ? ach.img : "images/zaglushka.png";
+                const nameText = isObtained ? ach.name : "???";
+                const condText = isObtained ? ach.condition : (ach.hidden ? "???" : ach.condition);
+                const dateHtml = isObtained ? `<div class="ach-date">Дата получения: ${getAchievementDateStr(obtainedAt)}</div>` : "";
+                return `
+                    <div class="ach-row ${isObtained ? "obtained" : "unobtained"}" data-ach-id="${ach.id}">
+                        <div class="${imgWrapClass}">
+                            <img class="ach-img" src="${imgSrc}" alt="">
+                        </div>
+                        <div class="ach-text">
+                            <div class="ach-name">${escapeHtml(nameText)}</div>
+                            <div class="ach-condition">${escapeHtml(condText)}</div>
+                            ${dateHtml}
+                        </div>
+                    </div>
+                `;
+            }
+
+            let html = "";
+            html += `<h2 class="ach-half-title">Полученные достижения</h2>`;
+            if (obtained.length === 0) {
+                html += `<div style="color:#8892b0;padding:10px 0;">Пока нет полученных достижений</div>`;
+            } else {
+                html += `<div class="ach-list">`;
+                for (const o of obtained) html += rowHtml(o.ach, true, o.obtainedAt);
+                html += `</div>`;
+            }
+
+            if (unOrdered.length > 0) {
+                html += `<hr class="ach-divider">`;
+                html += `<h2 class="ach-half-title">Неполученные достижения</h2>`;
+                html += `<div class="ach-list">`;
+                for (const ach of unOrdered) html += rowHtml(ach, false, null);
+                html += `</div>`;
+            }
+
+            container.innerHTML = html;
+
+            container.querySelectorAll(".ach-row.unobtained").forEach(row => {
+                const id = Number(row.getAttribute("data-ach-id"));
+                row.addEventListener("mouseenter", () => showAchievementTooltip(id, row));
+                row.addEventListener("mouseleave", hideAchievementTooltip);
+            });
+        }
+
+        function showAchievementTooltip(achId, anchorEl) {
+            const ach = ACHIEVEMENTS_BY_ID[achId];
+            if (!ach) return;
+            if (extendedStats.achievements && extendedStats.achievements[achId]) return;
+
+            const tt = document.getElementById("achievementTooltip");
+            if (!tt) return;
+            tt.innerHTML = `
+                <div class="tt-name">${escapeHtml(ach.name)}</div>
+                <div class="tt-progress">${escapeHtml(getAchievementProgressText(ach))}</div>
+            `;
+            tt.style.display = "block";
+
+            const rect = anchorEl.getBoundingClientRect();
+            const ttRect = tt.getBoundingClientRect();
+            let left = rect.right + 12;
+            let top = rect.top;
+            if (left + ttRect.width > window.innerWidth - 10) {
+                left = rect.left - ttRect.width - 12;
+            }
+            if (top + ttRect.height > window.innerHeight - 10) {
+                top = window.innerHeight - ttRect.height - 10;
+            }
+            if (top < 10) top = 10;
+            tt.style.left = left + "px";
+            tt.style.top = top + "px";
+        }
+
+        function hideAchievementTooltip() {
+            const tt = document.getElementById("achievementTooltip");
+            if (tt) tt.style.display = "none";
+        }
+        // ==================== КОНЕЦ БЛОКА ДОСТИЖЕНИЙ ====================
+
         function resetToInitialState() {
             const win = document.getElementById("slotWindow");
             const btn = document.getElementById("openCaseBtn");
@@ -2474,7 +2975,6 @@
                     }
                 }, 550);
 
-                // Землетрясение ×2 сильнее, 0.42s, снимается через 450ms (без fade).
                 if (screenImpactTimeoutId) clearTimeout(screenImpactTimeoutId);
                 if (screenImpactCleanupTimeoutId) clearTimeout(screenImpactCleanupTimeoutId);
                 screenImpactTimeoutId = setTimeout(() => {
@@ -2621,6 +3121,7 @@
             document.getElementById("inventoryTab").classList.remove("active");
             document.getElementById("collectionTab").classList.remove("active");
             document.getElementById("statsTab").classList.remove("active");
+            document.getElementById("achievementsTab").classList.remove("active");
 
             if (typeof window.closeItemDescription === "function") {
                 window.closeItemDescription();
@@ -2864,10 +3365,6 @@
             
             renderSlots();
 
-            // ===== НОВОЕ (ТЗ): расчёт суммарной длительности вращения и переброс
-            // на вкладку "Кейс" за 1000 мс до финального шага (то есть на 1 секунду
-            // раньше, чем было раньше). Длительность считается по тем же правилам,
-            // что и задержки в step(), чтобы не зависеть от магических чисел.
             let totalSpinDuration = 0;
             for (let s = 0; s < TOTAL_STEPS; s++) {
                 const p = s / TOTAL_STEPS;
@@ -3086,6 +3583,9 @@
                     verdictBlock.style.cssText = `display: block !important; background: ${rarityColor} !important; color: ${textColor} !important; font-family: inherit !important; font-size: 2rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important; ${strokeStyle}`;
                 }
             }
+
+            updateVisitStreak();
+            checkAchievements();
         }
 
         function updateStatsDisplay() {
@@ -3133,7 +3633,12 @@
                     document.getElementById("inventoryTab").classList.remove("active");
                     document.getElementById("collectionTab").classList.remove("active");
                     document.getElementById("statsTab").classList.remove("active");
+                    document.getElementById("achievementsTab").classList.remove("active");
                     document.getElementById(id + "Tab").classList.add("active");
+                    
+                    if (id === "achievements") {
+                        renderAchievements();
+                    }
                     
                     updateTabsNotificationState();
 
@@ -3157,6 +3662,7 @@
             
             extendedStats.itemClicks[id] = (extendedStats.itemClicks[id] || 0) + 1;
             saveExtendedStats();
+            checkAchievements();
             
             const invRecord = inventory.find(record => record.id === id);
             if (invRecord && invRecord.unviewed === true) {
@@ -3490,11 +3996,21 @@
             volumeSlider.addEventListener('input', (e) => {
                 currentVolume = parseFloat(e.target.value);
                 syncAllVolumes();
+                if (!extendedStats._volumeChangedOnce) {
+                    extendedStats._volumeChangedOnce = true;
+                    saveExtendedStats();
+                    checkAchievements();
+                }
             });
             
             muteBtn.addEventListener('click', () => {
                 isMuted = !isMuted;
                 muteBtn.textContent = isMuted ? '🔇' : '🔊';
+                if (!extendedStats._volumeChangedOnce) {
+                    extendedStats._volumeChangedOnce = true;
+                    saveExtendedStats();
+                    checkAchievements();
+                }
             });
         }
 
@@ -3657,6 +4173,9 @@
                     verdictBlock.style.cssText = `display: block !important; background: ${rarityColor} !important; color: ${textColor} !important; font-family: inherit !important; font-size: 2rem !important; font-weight: bold !important; padding: 16px 42px !important; border-radius: 80px !important; letter-spacing: 1px !important; box-shadow: none !important; text-align: center !important; width: 100% !important; box-sizing: border-box !important; text-transform: uppercase !important; transform: none !important; ${strokeStyle}`;
                 }
             }
+
+            updateVisitStreak();
+            checkAchievements();
         }
 
         async function resetGame() {
@@ -3667,7 +4186,8 @@
                     totalRollsEver: 0, spinTimeMs: 0, firstItemName: "Нет предметов",
                     maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                     heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
-                    mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {}
+                    mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
+                    achievements: {}, visitStreak: 0, lastVisitDate: ""
                 };
                 
                 if (currentUserUid) {
@@ -3680,6 +4200,7 @@
                 resetToInitialState();
                 updateUI();
                 updateStatsDisplay();
+                renderAchievements();
             }
         }
 
