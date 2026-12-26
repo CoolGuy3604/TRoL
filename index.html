@@ -645,14 +645,14 @@
         }
 
         /* НОВОЕ (ТЗ №2): «Дыхание» ореола для ИНВЕНТАРЯ (.card-rank-medal).
-           ЖИРНОЕ свечение в цвет ранга: два плотных цветных слоя постоянно + три слоя на пике.
+           Компактнее по радиусу, но НАСЫЩЕННЕЕ по цвету ранга (три цветных слоя вплотную к медали).
            Без brightness, без transform. */
         @keyframes medalBreathInventory {
             0%, 100% {
-                filter: drop-shadow(0 0 10px var(--rarity-color, #ffc800)) drop-shadow(0 0 20px var(--rarity-color, #ffc800));
+                filter: drop-shadow(0 0 4px var(--rarity-color, #ffc800)) drop-shadow(0 0 8px var(--rarity-color, #ffc800));
             }
             50% {
-                filter: drop-shadow(0 0 26px var(--rarity-color, #ffc800)) drop-shadow(0 0 48px var(--rarity-color, #ffc800)) drop-shadow(0 0 16px rgba(255, 255, 255, 0.6));
+                filter: drop-shadow(0 0 6px var(--rarity-color, #ffc800)) drop-shadow(0 0 12px var(--rarity-color, #ffc800)) drop-shadow(0 0 20px var(--rarity-color, #ffc800));
             }
         }
 
@@ -1012,7 +1012,7 @@
         }
 
         /* НОВОЕ (ТЗ №2): Медалька ранга в левом верхнем углу карточки инвентаря —
-           чёткий цветной контур 2px (в цвет ранга) + ЖИРНОЕ «дыхание» ореола в цвет ранга.
+           чёткий цветной контур 2px (в цвет ранга) + компактное насыщенное «дыхание» ореола.
            overflow: visible — свечение выходит за рамку карточки.
            БЕЗ изменения размера. */
         .card-rank-medal {
