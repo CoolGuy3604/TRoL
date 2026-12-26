@@ -219,13 +219,14 @@
             position: relative;
         }
         
+        /* ФИКС (п.1): высота окна выпадения увеличена, чтобы слово редкости не обрезалось при вращении. */
         .slot-window {
             background: #000000aa;
             border-radius: 32px;
             padding: 20px 20px 20px 0;
             margin-bottom: 0;
-            height: 400px;
-            min-height: 400px;
+            height: 460px;
+            min-height: 460px;
             width: 100%;
             display: flex;
             align-items: center;
@@ -641,19 +642,40 @@
             }
         }
 
+        /* ФИКС (п.4): землетрясение ×2 сильнее. Все translate ×2. Время 0.42s не меняется. */
         @keyframes screenImpactShake {
             0%, 100% { transform: translate(0, 0) rotate(0deg); }
-            12% { transform: translate(-18px, 13px) rotate(-0.7deg); }
-            25% { transform: translate(17px, -14px) rotate(0.7deg); }
-            38% { transform: translate(-14px, -10px) rotate(-0.5deg); }
-            52% { transform: translate(12px, 11px) rotate(0.4deg); }
-            66% { transform: translate(-8px, 6px) rotate(-0.3deg); }
-            80% { transform: translate(5px, -4px) rotate(0.15deg); }
-            92% { transform: translate(-2px, 2px) rotate(-0.05deg); }
+            12% { transform: translate(-36px, 26px) rotate(-1.4deg); }
+            25% { transform: translate(34px, -28px) rotate(1.4deg); }
+            38% { transform: translate(-28px, -20px) rotate(-1deg); }
+            52% { transform: translate(24px, 22px) rotate(0.8deg); }
+            66% { transform: translate(-16px, 12px) rotate(-0.6deg); }
+            80% { transform: translate(10px, -8px) rotate(0.3deg); }
+            92% { transform: translate(-4px, 4px) rotate(-0.1deg); }
         }
 
         .screen-impact-shake {
             animation: screenImpactShake 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* ФИКС (п.3): затухание землетрясения 5 секунд после активной тряски.
+           Амплитуда плавно падает с 36px до 0 за 5s (10 ключевых кадров по 0.5s). */
+        @keyframes screenImpactShakeFade {
+            0%   { transform: translate(-30px, 22px) rotate(-1.2deg); }
+            10%  { transform: translate(28px, -24px) rotate(1.2deg); }
+            20%  { transform: translate(-26px, -18px) rotate(-1deg); }
+            30%  { transform: translate(22px, 20px) rotate(0.8deg); }
+            40%  { transform: translate(-18px, 14px) rotate(-0.7deg); }
+            50%  { transform: translate(14px, -12px) rotate(0.5deg); }
+            60%  { transform: translate(-10px, 8px) rotate(-0.4deg); }
+            70%  { transform: translate(7px, -6px) rotate(0.25deg); }
+            80%  { transform: translate(-4px, 4px) rotate(-0.15deg); }
+            90%  { transform: translate(2px, -2px) rotate(0.08deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .screen-impact-shake-fade {
+            animation: screenImpactShakeFade 5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
         }
 
         @keyframes crackReveal {
@@ -1517,6 +1539,7 @@
         let confettiBufferTimeoutId = null;
         let screenImpactTimeoutId = null;
         let screenImpactCleanupTimeoutId = null;
+        let screenImpactFadeTimeoutId = null;
         let medalSettleTimeoutId = null;
         let cracksTimeoutId = null;
         let cracksRevealTimeoutId = null;
@@ -1887,12 +1910,30 @@
             `;
         }
 
+        // ФИКС (п.2): шарики по очереди, строго 1 секунда на проявление, случайный порядок.
+        // shuffledOrder — случайный порядок индексов 0..7. spawnOrder — позиция шарика в этом порядке.
+        // opacityDelay = spawnOrder * 1.0 (1 сек между стартами).
+        // b.vy = 0 до старта (шарик ждёт), потом летит с минимальной скоростью.
         function spawnBalloons(colorHex) {
             ensureBalloonLayerSetup();
             if (!balloonLayerEl) return;
 
             const W = window.innerWidth;
             const H = window.innerHeight;
+
+            // Случайный порядок появления 0..7
+            const shuffledOrder = [];
+            for (let i = 0; i < BALLOON_COUNT; i++) shuffledOrder.push(i);
+            for (let i = shuffledOrder.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffledOrder[i], shuffledOrder[j]] = [shuffledOrder[j], shuffledOrder[i]];
+            }
+
+            // Для каждого шарика — его позиция в случайном порядке
+            const spawnOrderByIndex = {};
+            for (let pos = 0; pos < shuffledOrder.length; pos++) {
+                spawnOrderByIndex[shuffledOrder[pos]] = pos;
+            }
 
             for (let i = 0; i < BALLOON_COUNT; i++) {
                 const x = Math.random() * (W - BALLOON_W);
@@ -1907,20 +1948,22 @@
                 el.style.opacity = "0";
                 balloonLayerEl.appendChild(el);
 
+                const spawnOrder = spawnOrderByIndex[i];
                 const balloon = {
                     el,
                     x,
                     y,
                     vx: 0,
-                    vy: -(1.53 + Math.random() * 0.51),
+                    vy: 0, // ФИКС (п.2): до старта стоит
                     radius: BALLOON_W / 2,
                     dragging: false,
                     settled: false,
                     bounceLeft: 3,
                     popped: false,
                     opacity: 0,
-                    opacityDelay: i * 0.15 + Math.random() * 0.3,
-                    elapsed: 0
+                    opacityDelay: spawnOrder * 1.0, // 0, 1, 2, ..., 7 секунд
+                    elapsed: 0,
+                    started: false
                 };
                 BALLOONS.push(balloon);
                 attachBalloonHandlers(balloon);
@@ -2178,13 +2221,15 @@
             popConfettiRafId = requestAnimationFrame(tick);
         }
 
+        // ФИКС (п.2): шарики по очереди. Каждый ждёт opacityDelay (0, 1, 2, ..., 7 сек),
+        // потом стартует: летит вверх с минимальной скоростью + проявляется 1 секунду (opacity += dt / 1.0).
         function startBalloonPhysics() {
             if (balloonPhysicsRafId) return;
             let lastTime = performance.now();
             const MIN_UP_SPEED = -1.53;
             const GRAV_UP = -0.4;
             const MIN_BOUNCE = 2.5;
-            const OPACITY_FADE_TIME = 0.4;
+            const OPACITY_FADE_TIME = 1.0; // ФИКС (п.2): строго 1 секунда на проявление
 
             function tick(now) {
                 const dtMs = now - lastTime;
@@ -2199,7 +2244,19 @@
                     if (b.popped) continue;
 
                     b.elapsed += dt;
-                    if (b.elapsed >= b.opacityDelay && b.opacity < 1) {
+
+                    // ФИКС (п.2): пока не пришло время — шарик стоит (vy=0), opacity=0.
+                    if (!b.started) {
+                        if (b.elapsed < b.opacityDelay) {
+                            continue; // ждёт
+                        }
+                        // Старт: летит вверх + начинает проявляться
+                        b.started = true;
+                        b.vy = -(1.53 + Math.random() * 0.51);
+                    }
+
+                    // Проявление — строго 1 секунда
+                    if (b.started && b.opacity < 1) {
                         b.opacity = Math.min(1, b.opacity + dt / OPACITY_FADE_TIME);
                         b.el.style.opacity = b.opacity.toFixed(3);
                     }
@@ -2295,6 +2352,16 @@
                 finalPopCleanupTimeoutId = null;
             }
 
+            // Очистка классов землетрясения
+            const appEl = document.querySelector(".app");
+            if (appEl) {
+                appEl.classList.remove("screen-impact-shake");
+                appEl.classList.remove("screen-impact-shake-fade");
+            }
+            if (screenImpactTimeoutId) { clearTimeout(screenImpactTimeoutId); screenImpactTimeoutId = null; }
+            if (screenImpactCleanupTimeoutId) { clearTimeout(screenImpactCleanupTimeoutId); screenImpactCleanupTimeoutId = null; }
+            if (screenImpactFadeTimeoutId) { clearTimeout(screenImpactFadeTimeoutId); screenImpactFadeTimeoutId = null; }
+
             win.innerHTML = `
                 <div class="arrow-top animate" id="arrowTop"></div>
                 <div class="arrow-bottom animate" id="arrowBottom"></div>
@@ -2342,8 +2409,6 @@
                 }
             }
 
-            // ФИКС (мерцание): allow-medal-overflow только для повторов с повышением ранга.
-            // Для новых — НЕ добавляем, flash обрезается .slot-window (400px), не весь экран.
             if (!isNew && upgradedRank) {
                 win.classList.add("allow-medal-overflow");
                 if (overflowCleanupTimeoutId) clearTimeout(overflowCleanupTimeoutId);
@@ -2444,16 +2509,25 @@
                     }
                 }, 550);
 
+                // ФИКС (п.3, п.4): землетрясение ×2 сильнее, 0.42s активной тряски + 5s затухания.
                 if (screenImpactTimeoutId) clearTimeout(screenImpactTimeoutId);
                 if (screenImpactCleanupTimeoutId) clearTimeout(screenImpactCleanupTimeoutId);
+                if (screenImpactFadeTimeoutId) clearTimeout(screenImpactFadeTimeoutId);
                 screenImpactTimeoutId = setTimeout(() => {
                     const appEl = document.querySelector(".app");
                     if (appEl) {
                         appEl.classList.add("screen-impact-shake");
+                        // Через 0.42s: снимаем screen-impact-shake, добавляем screen-impact-shake-fade (5s)
                         screenImpactCleanupTimeoutId = setTimeout(() => {
                             appEl.classList.remove("screen-impact-shake");
+                            appEl.classList.add("screen-impact-shake-fade");
                             screenImpactCleanupTimeoutId = null;
-                        }, 450);
+                            // Через 5s: снимаем screen-impact-shake-fade
+                            screenImpactFadeTimeoutId = setTimeout(() => {
+                                appEl.classList.remove("screen-impact-shake-fade");
+                                screenImpactFadeTimeoutId = null;
+                            }, 5000);
+                        }, 420);
                     }
                     screenImpactTimeoutId = null;
                 }, 550);
