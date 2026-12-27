@@ -346,7 +346,6 @@
         .balloon-dom-item { position: absolute !important; top: 0 !important; left: 0 !important; width: 90px !important; height: 120px !important; pointer-events: auto !important; cursor: grab !important; user-select: none !important; touch-action: none !important; will-change: transform !important; transform-origin: center center !important; display: block; }
         .balloon-dom-item.dragging { cursor: grabbing !important; }
         .balloon-dom-item svg { display: block !important; width: 100% !important; height: 100% !important; pointer-events: none !important; filter: drop-shadow(0 6px 10px rgba(0,0,0,0.35)); }
-        /* ДОСТИЖЕНИЯ */
         .ach-half-title { font-size: 1.8rem; font-weight: bold; color: #fff; margin: 0 0 20px 0; padding: 0 10px; text-align: left; }
         .ach-divider { border: none; height: 1px; background: #ffffff; margin: 30px 0; }
         .ach-list { display: flex; flex-direction: column; gap: 18px; }
@@ -374,7 +373,6 @@
         .ach-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .ach-toast-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #00ff66; font-weight: bold; }
         .ach-toast-name { font-size: 1rem; font-weight: bold; color: #fff; word-break: break-word; }
-        /* ===== ЕЖЕДНЕВНЫЙ ВХОД ===== */
         #dailyLoginOverlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; background: rgba(5,7,15,0.88) !important; backdrop-filter: blur(12px) !important; z-index: 2000000 !important; display: none !important; justify-content: center !important; align-items: center !important; padding: 20px !important; box-sizing: border-box !important; overflow-y: auto !important; }
         #dailyLoginOverlay.show { display: flex !important; }
         .daily-login-card { background: #0d1326; border-radius: 36px; padding: 32px 36px; max-width: 1180px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6); animation: finalPop 0.3s ease-out; border: 2px solid rgba(0,255,102,0.25); box-sizing: border-box; position: relative; }
@@ -405,7 +403,6 @@
             .daily-day-img-wrap { height: 170px; }
             .daily-day-check { font-size: 80px; }
         }
-        /* ===== ПЛАШКА МНОЖИТЕЛЯ В ШАПКЕ ===== */
         .daily-multiplier-plate {
             background: rgba(7,11,20,0.6); padding: 8px 16px; border-radius: 40px;
             border: 1px solid rgba(255,255,255,0.05); width: fit-content;
@@ -430,6 +427,45 @@
             font-size: 0.95rem; color: #fff; line-height: 1.45;
         }
         #dailyMultiplierTooltip .tt-day { font-weight: bold; }
+        /* ==================== TEST BLOCK START ==================== */
+        .test-panel {
+            background: rgba(13,19,38,0.85);
+            border: 1px dashed rgba(255,200,0,0.4);
+            border-radius: 20px;
+            padding: 14px 18px;
+            margin-top: 16px;
+            font-size: 0.9rem;
+        }
+        .test-panel-title {
+            font-weight: bold;
+            color: #ffc800;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+            font-size: 0.95rem;
+        }
+        .test-panel-section { margin-bottom: 12px; }
+        .test-panel-section:last-child { margin-bottom: 0; }
+        .test-panel-section-title { color: #b5bed9; margin-bottom: 8px; font-size: 0.85rem; }
+        .test-panel-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .test-btn {
+            background: #1e2540;
+            border: 1px solid rgba(255,255,255,0.15);
+            color: #fff;
+            padding: 6px 14px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: background 0.15s;
+        }
+        .test-btn:hover { background: #2c3560; }
+        .test-btn-common { border-color: #dee3f2; }
+        .test-btn-rare { border-color: #184cff; }
+        .test-btn-superRare { border-color: #8e18ff; }
+        .test-btn-epic { border-color: #ff18ab; }
+        .test-btn-mythic { border-color: #ff1414; }
+        .test-btn-legendary { border-color: #ffc800; }
+        /* ==================== TEST BLOCK END ==================== */
     </style>
 </head>
 <body>
@@ -484,6 +520,42 @@
                 <button class="open-btn" id="openCaseBtn">ВРАЩАТЬ БАРАБАН</button>
                 <div id="rollVerdictBlock" style="display: none; width: 100% !important; border-radius: 80px !important; padding: 16px 42px !important; font-size: 1.6rem !important; font-weight: bold !important; text-align: center !important; margin: 20px 0 !important; box-sizing: border-box !important;"></div>
             </div>
+            <!-- ==================== TEST BLOCK START ==================== -->
+            <div id="testPanel" class="test-panel">
+                <div class="test-panel-title">🧪 ТЕСТОВАЯ ПАНЕЛЬ (удаляемый блок)</div>
+                <div class="test-panel-section">
+                    <div class="test-panel-section-title">Досрочный вызов предмета по редкости</div>
+                    <div class="test-panel-buttons">
+                        <button class="test-btn test-btn-common" data-test-rarity="common">Обычный</button>
+                        <button class="test-btn test-btn-rare" data-test-rarity="rare">Редкий</button>
+                        <button class="test-btn test-btn-superRare" data-test-rarity="superRare">Сверхредкий</button>
+                        <button class="test-btn test-btn-epic" data-test-rarity="epic">Эпический</button>
+                        <button class="test-btn test-btn-mythic" data-test-rarity="mythic">Мифический</button>
+                        <button class="test-btn test-btn-legendary" data-test-rarity="legendary">Легендарный</button>
+                    </div>
+                </div>
+                <div class="test-panel-section">
+                    <div class="test-panel-section-title">Симуляция дня ежедневного входа</div>
+                    <div class="test-panel-buttons">
+                        <button class="test-btn" data-test-day="1">День 1</button>
+                        <button class="test-btn" data-test-day="2">День 2</button>
+                        <button class="test-btn" data-test-day="3">День 3</button>
+                        <button class="test-btn" data-test-day="4">День 4</button>
+                        <button class="test-btn" data-test-day="5">День 5</button>
+                        <button class="test-btn" data-test-day="6">День 6</button>
+                        <button class="test-btn" data-test-day="7">День 7</button>
+                        <button class="test-btn" data-test-day="8">День 8</button>
+                    </div>
+                </div>
+                <div class="test-panel-section">
+                    <div class="test-panel-section-title">Симуляция пропуска / продолжения серии</div>
+                    <div class="test-panel-buttons">
+                        <button class="test-btn" data-test-skip="1">Пропустить 1 день входа</button>
+                        <button class="test-btn" data-test-plus="1">+1 день захода без пропуска</button>
+                    </div>
+                </div>
+            </div>
+            <!-- ==================== TEST BLOCK END ==================== -->
         </div>
         <div id="inventoryTab" class="tab-content"><div id="inventoryGrid"></div></div>
         <div id="collectionTab" class="tab-content"><div id="collectionContainer"></div></div>
@@ -799,7 +871,6 @@
         const cumulativeItems = [];
         let cumulativeSum = 0;
 
-        // ==================== ЕЖЕДНЕВНЫЙ ВХОД (логика множителя) ====================
         const DAILY_LOGIN_MULTIPLIERS = { 1: 1.0, 2: 1.1, 3: 1.2, 4: 1.3, 5: 1.4, 6: 1.5, 7: 1.6, 8: 1.7 };
 
         function getDailyLoginMultiplier() {
@@ -820,7 +891,6 @@
             }
             cumulativeSum = sum;
         }
-        recalcRarityChances();
 
         function getRandomItem() {
             const rand = Math.random() * 100;
@@ -1059,7 +1129,6 @@
         function removeActiveMedalPortal() { if (activeMedalPortalEl) { activeMedalPortalEl.remove(); activeMedalPortalEl = null; } if (activeMedalPortalCleanupTimeoutId) { clearTimeout(activeMedalPortalCleanupTimeoutId); activeMedalPortalCleanupTimeoutId = null; } }
         function setActiveMedalPortalVisible(v) { if (!activeMedalPortalEl) return; activeMedalPortalEl.style.display = v ? "block" : "none"; }
 
-        // ВОЗДУШНЫЕ ШАРИКИ (без изменений — полный код из предыдущей версии)
         function ensureBalloonLayerSetup() { if (!balloonLayerEl) balloonLayerEl = document.getElementById("balloonLayer"); if (!popConfettiCanvas) { popConfettiCanvas = document.getElementById("balloonPopConfettiCanvas"); if (popConfettiCanvas) { popConfettiCtx = popConfettiCanvas.getContext("2d"); resizePopConfettiCanvas(); window.addEventListener("resize", resizePopConfettiCanvas); } } }
         function resizePopConfettiCanvas() { if (!popConfettiCanvas) return; const dpr = Math.min(window.devicePixelRatio || 1, 1.5); popConfettiDpr = dpr; popConfettiCanvas.width = Math.floor(window.innerWidth * dpr); popConfettiCanvas.height = Math.floor(window.innerHeight * dpr); if (popConfettiCtx) popConfettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0); }
         function makeBalloonSvg(color) { const c = color; const gid = 'bg-' + Math.random().toString(36).slice(2, 8); return `<svg viewBox="0 0 90 120" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="${gid}" cx="35%" cy="30%" r="70%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/><stop offset="35%" stop-color="${c}" stop-opacity="1"/><stop offset="100%" stop-color="${c}" stop-opacity="1"/></radialGradient></defs><ellipse cx="45" cy="45" rx="36" ry="42" fill="url(#${gid})"/><ellipse cx="33" cy="30" rx="10" ry="14" fill="rgba(255,255,255,0.35)"/><polygon points="45,87 39,97 51,97" fill="${c}"/><path d="M45,97 Q40,108 45,118" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`; }
@@ -1128,7 +1197,6 @@
             balloonPhysicsRafId = requestAnimationFrame(tick);
         }
 
-        // ДОСТИЖЕНИЯ
         function getLocalDateKey(d = new Date()) { const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0"); return `${y}-${m}-${day}`; }
         function updateVisitStreak() { const today = getLocalDateKey(); const last = extendedStats.lastVisitDate || ""; if (last === today) return; if (last) { const [ly, lm, ld] = last.split("-").map(Number); const lastDate = new Date(ly, lm - 1, ld); const now = new Date(); const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate()); const diffDays = Math.round((todayDate - lastDate) / 86400000); if (diffDays === 1) extendedStats.visitStreak = (extendedStats.visitStreak || 0) + 1; else extendedStats.visitStreak = 1; } else extendedStats.visitStreak = 1; extendedStats.lastVisitDate = today; saveExtendedStats(); }
         function countCollectedByRarity(rarityKey) { const total = ITEMS.filter(i => i.rarityKey === rarityKey).length; const got = ITEMS.filter(i => i.rarityKey === rarityKey && hasItem(i.id)).length; return { total, got }; }
@@ -1195,7 +1263,6 @@
         function setupAchVisibilityObserver() { if (achVisibilityObserver) { achVisibilityObserver.disconnect(); achVisibilityObserver = null; } const container = document.getElementById("achievementsContainer"); if (!container) return; achVisibilityObserver = new IntersectionObserver((entries) => { let changed = false; for (const entry of entries) { if (!entry.isIntersecting) continue; const row = entry.target; const id = Number(row.getAttribute("data-ach-id")); if (!id) continue; const idx = extendedStats.unviewedAchievements.indexOf(id); if (idx >= 0) { extendedStats.unviewedAchievements.splice(idx, 1); changed = true; } } if (changed) { saveExtendedStats(); updateAchTabNotificationState(); } }, { root: null, rootMargin: "0px", threshold: 0.5 }); container.querySelectorAll(".ach-row.obtained").forEach(row => achVisibilityObserver.observe(row)); }
         function updateAchTabNotificationState() { const achDot = document.getElementById("achDot"); const achTabBtn = document.querySelector('.tab-btn[data-tab="achievements"]'); if (!achTabBtn) return; const hasUnviewed = Array.isArray(extendedStats.unviewedAchievements) && extendedStats.unviewedAchievements.length > 0; const isCurrentlyInAch = achTabBtn.classList.contains("active"); if (hasUnviewed) { if (isCurrentlyInAch) { if (achDot) achDot.style.display = "none"; const anyNotVisible = extendedStats.unviewedAchievements.some(id => { const row = document.querySelector(`.ach-row[data-ach-id="${id}"]`); if (!row) return true; const r = row.getBoundingClientRect(); return r.bottom < 0 || r.top > window.innerHeight; }); if (anyNotVisible) achTabBtn.classList.add("tab-btn-ach-alert-border"); else achTabBtn.classList.remove("tab-btn-ach-alert-border"); } else { if (achDot) achDot.style.display = "inline-block"; achTabBtn.classList.remove("tab-btn-ach-alert-border"); } } else { if (achDot) achDot.style.display = "none"; achTabBtn.classList.remove("tab-btn-ach-alert-border"); } }
 
-        // ЕЖЕДНЕВНЫЙ ВХОД — оконная логика
         let dailyLoginPending = false;
         let dailyLoginCheckInterval = null;
 
@@ -1204,7 +1271,6 @@
             const last = extendedStats.dailyLoginLastDate || "";
             let changed = false;
             if (last === today) {
-                // уже засчитан
             } else if (last) {
                 const [ly, lm, ld] = last.split("-").map(Number);
                 const lastDate = new Date(ly, lm - 1, ld);
@@ -1263,7 +1329,6 @@
         }
         function closeDailyLoginWindow() { const overlay = document.getElementById("dailyLoginOverlay"); if (overlay) overlay.classList.remove("show"); }
 
-        // ПЛАШКА МНОЖИТЕЛЯ
         function updateDailyMultiplierPlate() {
             const val = document.getElementById("dailyMultiplierValue");
             const plate = document.getElementById("dailyMultiplierPlate");
@@ -1275,7 +1340,6 @@
             val.textContent = `x${mult.toFixed(1)}`;
         }
 
-        // ТУЛТИП ПЛАШКИ
         let dailyMultiplierTooltipBound = false;
         function bindDailyMultiplierTooltip() {
             if (dailyMultiplierTooltipBound) return;
@@ -1715,6 +1779,52 @@
         window.closeItemDescription = closeItemDescription;
         window.resetGame = resetGame;
 
+        window.__testSetDailyLoginDay = function(day) {
+            const today = getLocalDateKey();
+            extendedStats.dailyLoginStreak = day;
+            extendedStats.dailyLoginLastDate = today;
+            extendedStats.dailyLoginLastShownDate = "";
+            saveExtendedStats();
+            recalcRarityChances();
+            updateDailyMultiplierPlate();
+            if (day >= 2) {
+                dailyLoginPending = true;
+                startDailyLoginWatcher();
+            }
+            console.log(`🧪 [ТЕСТ] Симуляция дня ежедневного входа: day=${day}, множитель=${getDailyLoginMultiplier().toFixed(1)}`);
+        };
+
+        window.__testSkipOneDay = function() {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yKey = getLocalDateKey(yesterday);
+            extendedStats.dailyLoginStreak = 0;
+            extendedStats.dailyLoginLastDate = yKey;
+            extendedStats.dailyLoginLastShownDate = "";
+            saveExtendedStats();
+            recalcRarityChances();
+            updateDailyMultiplierPlate();
+            dailyLoginPending = false;
+            console.log(`🧪 [ТЕСТ] Пропущен 1 день. streak=0, lastDate=${yKey}. Множитель сброшен до 1.0. При следующем заходе (реальном или через "+1 день") серия начнётся с 1.`);
+        };
+
+        window.__testPlusOneDay = function() {
+            const today = getLocalDateKey();
+            const cur = extendedStats.dailyLoginStreak || 0;
+            const next = Math.min(8, cur + 1);
+            extendedStats.dailyLoginStreak = next;
+            extendedStats.dailyLoginLastDate = today;
+            extendedStats.dailyLoginLastShownDate = "";
+            saveExtendedStats();
+            recalcRarityChances();
+            updateDailyMultiplierPlate();
+            if (next >= 2) {
+                dailyLoginPending = true;
+                startDailyLoginWatcher();
+            }
+            console.log(`🧪 [ТЕСТ] +1 день захода без пропуска. streak=${next}, множитель=${getDailyLoginMultiplier().toFixed(1)}`);
+        };
+
         document.addEventListener("DOMContentLoaded", () => {
             const mobileSmiles = ['😭', '😂', '😿', '😹', '💩', '🤨', '👀', '😢', '😕', '🗿', '📵', '💔', '🖥️', '🧿', '🤷‍♂️', '🤷‍♀️', '🤔', '☹️', '😔', '😐', '😑'];
             const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || (window.innerWidth <= 1024);
@@ -1732,9 +1842,7 @@
             const errorDiv = document.getElementById("authError");
             const videoBg = document.getElementById("globalVideoBg"), authCustomBg = document.getElementById("authCustomBg");
             const inventoryGrid = document.getElementById("inventoryGrid");
-            if (inventoryGrid) {
-                inventoryGrid.addEventListener("click", (e) => { const card = e.target.closest(".item-card"); if (card) { const id = parseInt(card.getAttribute("data-item-id")); if (!isNaN(id)) window.openItemDescription(id); } });
-            }
+            if (inventoryGrid) { inventoryGrid.addEventListener("click", (e) => { const card = e.target.closest(".item-card"); if (card) { const id = parseInt(card.getAttribute("data-item-id")); if (!isNaN(id)) window.openItemDescription(id); } }); }
             onAuthStateChanged(auth, (user) => {
                 if (user) {
                     currentUserUid = user.uid;
@@ -1796,6 +1904,31 @@
             setInterval(() => { if (currentUserUid && !isSpinning) saveAllDataToCloud(); }, 10000);
             console.log("🚀 Инициализация завершена");
         });
+
+        // ==================== TEST BLOCK START ====================
+        (function initTestPanel() {
+            const panel = document.getElementById("testPanel");
+            if (!panel) return;
+            panel.addEventListener("click", (e) => {
+                const btn = e.target.closest(".test-btn");
+                if (!btn) return;
+                const rarity = btn.getAttribute("data-test-rarity");
+                const day = btn.getAttribute("data-test-day");
+                const skip = btn.getAttribute("data-test-skip");
+                const plus = btn.getAttribute("data-test-plus");
+                if (rarity) {
+                    if (typeof window.testOpenCaseWithRarity === "function") window.testOpenCaseWithRarity(rarity);
+                } else if (day) {
+                    if (typeof window.__testSetDailyLoginDay === "function") window.__testSetDailyLoginDay(Number(day));
+                } else if (skip) {
+                    if (typeof window.__testSkipOneDay === "function") window.__testSkipOneDay();
+                } else if (plus) {
+                    if (typeof window.__testPlusOneDay === "function") window.__testPlusOneDay();
+                }
+            });
+            console.log("🧪 Тестовая панель инициализирована. Кнопки: редкости + дни 1–8 + пропуск/+1.");
+        })();
+        // ==================== TEST BLOCK END ====================
     </script>
 </body>
 </html>
