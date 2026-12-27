@@ -1447,6 +1447,8 @@
         const auth = getAuth(app);
         const db = getDatabase(app);
 
+        window.__tabsLocked = false;
+
         // ==================== ПРЕДЗАГРУЗКА ВСЕХ РЕСУРСОВ ====================
         const PRELOAD_IMAGES = [
             'images/favik.png',
@@ -1463,6 +1465,9 @@
             'inventar.mp3',
             'kollekcia.mp3',
             'statistika.mp3',
+            'povisheniedobronzi.mp3',
+            'povisheniedoserebra.mp3',
+            'povisheniedozolota.mp3',
             'obichnii.mp3',
             'redkii.mp3',
             'sverhredkii.mp3',
@@ -1563,6 +1568,12 @@
             achievements: createPreloadedAudio('achivki.mp3')
         };
 
+        const RANK_UP_SOUNDS = {
+            bronze: createPreloadedAudio('povisheniedobronzi.mp3'),
+            silver: createPreloadedAudio('povisheniedoserebra.mp3'),
+            gold: createPreloadedAudio('povisheniedozolota.mp3')
+        };
+
         const ALL_APP_SOUNDS = [
             achievementAudio,
             clickAudio,
@@ -1570,7 +1581,8 @@
             ...BALLOON_POP_SOUNDS,
             ...Object.values(RARITY_SOUNDS),
             ...DUPLICATE_SOUNDS,
-            ...Object.values(TAB_SOUNDS)
+            ...Object.values(TAB_SOUNDS),
+            ...Object.values(RANK_UP_SOUNDS)
         ];
 
         function warmUpAndCacheSounds() {
@@ -1668,7 +1680,7 @@
             { id: 28, name: "Достижение 28", condition: "Соберите 1/3 всей коллекции",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdAll" },
             { id: 29, name: "Достижение 29", condition: "Соберите 50% всей коллекции",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfAll" },
             { id: 30, name: "Достижение 30", condition: "Соберите всю коллекцию",                      img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allCollection" },
-            { id: 31, name: "Достижение 31", condition: "Совершите первое вращение барабана",          img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "rolls:1" },
+            { id: 31, name: "QWERTYUIOPASDFGHJKLWUGWEFUYGWUEYFGWUYEGFWUYEFWFWEFWEFWFWFE", condition: "Совершите первое вращение барабана", img: "images/zaglushka.png", rank: "none", hidden: false, trigger: "rolls:1" },
             { id: 32, name: "Достижение 32", condition: "Совершите 100 вращений барабана",             img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "rolls:100" },
             { id: 33, name: "Достижение 33", condition: "Совершите 500 вращений барабана",             img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "rolls:500" },
             { id: 34, name: "Достижение 34", condition: "Совершите 1000 вращений барабана",            img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rolls:1000" },
@@ -3576,6 +3588,9 @@
             }
             if (shouldSwitchToCase) {
                 setTimeout(() => {
+                    window.__tabsLocked = true;
+                }, Math.max(0, totalSpinDuration - 3000));
+                setTimeout(() => {
                     switchToCaseTabSilently();
                 }, Math.max(0, totalSpinDuration - 1000));
             }
@@ -3659,7 +3674,6 @@
             });
             saveExtendedStats();
             
-            // Проверяем достижения про вращения СРАЗУ — до анимации спина
             checkAchievements();
             
             isSpinning = true;
@@ -3704,6 +3718,8 @@
 
                 if (isNew) {
                     activeDropAudio = RARITY_SOUNDS[won.rarityKey] || RARITY_SOUNDS.common;
+                } else if (rankUpgraded && RANK_UP_SOUNDS[newRank.key]) {
+                    activeDropAudio = RANK_UP_SOUNDS[newRank.key];
                 } else {
                     const randomIdx = Math.floor(Math.random() * DUPLICATE_SOUNDS.length);
                     activeDropAudio = DUPLICATE_SOUNDS[randomIdx];
@@ -3720,6 +3736,12 @@
             
             showResult(won, isNew, rankUpgraded ? newRank : null);
             const wasNew = addItem(won);
+            
+            if (isNew || rankUpgraded) {
+                setTimeout(() => {
+                    window.__tabsLocked = false;
+                }, 2000);
+            }
             
             if (isNew) {
                 if (inventory.length === 1) {
@@ -3823,6 +3845,7 @@
             let btns = document.querySelectorAll(".tab-btn");
             btns.forEach(btn => {
                 btn.onclick = () => {
+                    if (window.__tabsLocked) return;
                     let id = btn.getAttribute("data-tab");
                     
                     const isTabAlreadyActive = btn.classList.contains("active");
@@ -4307,6 +4330,8 @@
 
                 if (isNew) {
                     activeDropAudio = RARITY_SOUNDS[won.rarityKey] || RARITY_SOUNDS.common;
+                } else if (rankUpgraded && RANK_UP_SOUNDS[newRank.key]) {
+                    activeDropAudio = RANK_UP_SOUNDS[newRank.key];
                 } else {
                     const randomIdx = Math.floor(Math.random() * DUPLICATE_SOUNDS.length);
                     activeDropAudio = DUPLICATE_SOUNDS[randomIdx];
@@ -4323,6 +4348,12 @@
             
             showResult(won, isNew, rankUpgraded ? newRank : null);
             const wasNew = addItem(won);
+            
+            if (isNew || rankUpgraded) {
+                setTimeout(() => {
+                    window.__tabsLocked = false;
+                }, 2000);
+            }
             
             if (isNew) {
                 if (inventory.length === 1) {
