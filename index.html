@@ -375,11 +375,11 @@
         .ach-toast-name { font-size: 1rem; font-weight: bold; color: #fff; word-break: break-word; }
         #dailyLoginOverlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; background: rgba(5,7,15,0.88) !important; backdrop-filter: blur(12px) !important; z-index: 2000000 !important; display: none !important; justify-content: center !important; align-items: center !important; padding: 10px 16px !important; box-sizing: border-box !important; overflow: hidden !important; }
         #dailyLoginOverlay.show { display: flex !important; }
-        .daily-login-card { background: #0d1326; border-radius: 24px; padding: 14px 20px 16px 20px; max-width: 960px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6); animation: finalPop 0.3s ease-out; border: 2px solid rgba(0,255,102,0.25); box-sizing: border-box; position: relative; margin: 0 auto; }
+        .daily-login-card { background: #0d1326; border-radius: 24px; padding: 12px 18px 14px 18px; max-width: 1000px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6); animation: finalPop 0.3s ease-out; border: 2px solid rgba(0,255,102,0.25); box-sizing: border-box; position: relative; margin: 0 auto; }
         .daily-login-title { text-align: center; font-size: 1.6rem; font-weight: 900; color: #00ff66; text-shadow: 0 0 20px rgba(0,255,102,0.5); letter-spacing: 4px; margin: 0 0 4px 0; text-transform: uppercase; }
         .daily-login-subtitle { text-align: center; font-size: 0.85rem; color: #b5bed9; margin: 0 auto 10px auto; max-width: 720px; line-height: 1.35; }
-        .daily-login-days-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 10px; }
-        .daily-login-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .daily-login-days-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .daily-login-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
         .daily-day-cell { display: flex; flex-direction: column; align-items: center; width: 160px; }
         .daily-day-img-wrap { position: relative; width: 160px; height: 160px; border-radius: 14px; overflow: hidden; background: #070b14; border: 2px solid rgba(255,255,255,0.08); }
         .daily-day-img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -395,11 +395,11 @@
         .daily-day-img-wrap.current.day-8 { --day-color: #8e18ff; }
         .daily-day-check { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 82px; line-height: 1; color: #00ff66; text-shadow: 0 0 25px rgba(0,255,102,0.9), 0 4px 10px rgba(0,0,0,0.8); display: none; pointer-events: none; user-select: none; }
         .daily-day-img-wrap.obtained .daily-day-check { display: block; }
-        .daily-day-label { font-size: 1.05rem; font-weight: bold; color: #fff; margin-top: 4px; line-height: 1; }
+        .daily-day-label { font-size: 1.05rem; font-weight: bold; color: #fff; margin-top: 8px; line-height: 1; }
         .daily-day-cell.future .daily-day-label { color: #8892b0; }
         .daily-day-cell.future .daily-day-img { filter: grayscale(1) opacity(0.4); }
-        .daily-day-mult { font-size: 1.4rem; font-weight: 900; letter-spacing: 1px; line-height: 1.05; margin-top: 0; text-align: center; min-height: 3rem; display: flex; align-items: flex-start; justify-content: center; word-break: break-word; }
-        .daily-day-mult.day-1 { color: #ffffff; font-size: 0.9rem; }
+        .daily-day-mult { font-size: 1.4rem; font-weight: 900; letter-spacing: 1px; line-height: 1.05; margin-top: 4px; text-align: center; min-height: 3rem; display: flex; align-items: flex-start; justify-content: center; word-break: break-word; }
+        .daily-day-mult.day-1 { color: #ffffff; font-size: 0.85rem; letter-spacing: 0px; line-height: 1.1; padding: 0 4px; }
         .daily-day-mult.day-2 { color: #ff1414; }
         .daily-day-mult.day-3 { color: #ff8c00; }
         .daily-day-mult.day-4 { color: #ffc800; }
@@ -1283,7 +1283,7 @@
             if (changed) { saveExtendedStats(); recalcRarityChances(); }
             const streak = extendedStats.dailyLoginStreak || 0;
             const shownToday = extendedStats.dailyLoginLastShownDate === today;
-            if (streak >= 2 && !shownToday) { dailyLoginPending = true; startDailyLoginWatcher(); }
+            if (streak >= 1 && !shownToday) { dailyLoginPending = true; startDailyLoginWatcher(); }
             updateDailyMultiplierPlate();
         }
         function isBlockingForDailyLogin() {
@@ -1316,7 +1316,8 @@
                 const cell = document.createElement("div");
                 cell.className = "daily-day-cell" + (future ? " future" : "");
                 const dayColorClass = day >= 8 ? "day-8" : `day-${day}`;
-                cell.innerHTML = `<div class="daily-day-img-wrap ${obtained ? "obtained" : ""} ${isCurrent ? "current " + dayColorClass : ""}"><img class="daily-day-img" src="${day}denvhoda.png" alt="День ${day}" onerror="this.style.visibility='hidden'"><div class="daily-day-check">✔️</div></div><div class="daily-day-label">${day} день</div><div class="daily-day-mult ${dayColorClass}">${multText(day)}</div>`;
+                const dayLabel = day >= 8 ? "8 день и более" : `${day} день`;
+                cell.innerHTML = `<div class="daily-day-img-wrap ${obtained ? "obtained" : ""} ${isCurrent ? "current " + dayColorClass : ""}"><img class="daily-day-img" src="${day}denvhoda.png" alt="День ${day}" onerror="this.style.visibility='hidden'"><div class="daily-day-check">✔️</div></div><div class="daily-day-label">${dayLabel}</div><div class="daily-day-mult ${dayColorClass}">${multText(day)}</div>`;
                 if (day <= 4) row1.appendChild(cell); else row2.appendChild(cell);
             }
             const okTexts = ["ОК","ХОРОШО","СПАСИБО, ХОРОШО","ОКЕЙ","ДА-ДА","ПОНЯТНО","HOROSHO","ПРИНЯТО","ЯСНО","Я В КУРСЕ","АГА","УГУ","OKAY","YUP","YEA","YEAH","ЛАДНО","ВСЕ ЯСНО","ДОБРО","БАЗАРУ НЕТ","ТАК ТОЧНО","ЗАМЁТАНО","ПРИНЯТО К СВЕДЕНИЮ","СПАСИБО ЗА ИНФОРМАЦИЮ","ОКИ","ОКЕЮШКИ","ДА БЕЗ Б","ДА НЕ ВОПРОС","НУ ЛАДНО","КАК СКАЖЕШЬ","ПУСТЬ БУДЕТ ТАК","ЛАДНЕНЬКО","УЧТУ","СПАСИБО, ВСЕ ПРОЯСНИЛОСЬ","ПО РУКАМ","ДОГОВОРИЛИСЬ","ПОДТВЕРЖДАЮ","ДОПУСТИМ","УГУМ","Я ПОНИМАЮ","ПОНЯТНЕНЬКО","МЯУ","ПОГНАЛИ!","ВПЕРЕД!","СПРАВЕДЛИВО","АГАСЬ","ЛАДЫ","ОКЭЙ","ПОН","ВИЖУ","ЛАДУШКИ","ОКЕ","ЯСНЕНЬКО","ЛАН","АГА-АГА","SURE"];
@@ -1356,7 +1357,8 @@
                     const dayClass = streak >= 8 ? "day-8" : `day-${streak}`;
                     const colorMap = { 'day-1': '#ffffff', 'day-2': '#ff1414', 'day-3': '#ff8c00', 'day-4': '#ffc800', 'day-5': '#00ff66', 'day-6': '#00e5ff', 'day-7': '#184cff', 'day-8': '#8e18ff' };
                     const color = colorMap[dayClass] || '#ffffff';
-                    html = `<div>Это твой текущий множитель шанса выпадения предметов на сегодня <span class="tt-day" style="color:${color};">(${streak} день подряд)</span></div>`;
+                    const suffix = streak >= 8 ? " день подряд и более" : " день подряд";
+                    html = `<div>Это твой текущий множитель шанса выпадения предметов на сегодня <span class="tt-day" style="color:${color};">(${streak}${suffix})</span></div>`;
                 }
                 tt.innerHTML = html;
                 tt.style.display = "block";
@@ -1788,7 +1790,7 @@
             recalcRarityChances();
             updateDailyMultiplierPlate();
             checkAchievements();
-            if (day >= 2) { dailyLoginPending = true; startDailyLoginWatcher(); }
+            if (day >= 1) { dailyLoginPending = true; startDailyLoginWatcher(); }
             console.log(`🧪 [ТЕСТ] Симуляция дня ежедневного входа: day=${day}, множитель=${getDailyLoginMultiplier().toFixed(1)}`);
         };
 
@@ -1818,7 +1820,7 @@
             recalcRarityChances();
             updateDailyMultiplierPlate();
             checkAchievements();
-            if (next >= 2) { dailyLoginPending = true; startDailyLoginWatcher(); }
+            if (next >= 1) { dailyLoginPending = true; startDailyLoginWatcher(); }
             console.log(`🧪 [ТЕСТ] +1 день захода без пропуска. streak=${next}, множитель=${getDailyLoginMultiplier().toFixed(1)}`);
         };
 
