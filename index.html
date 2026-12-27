@@ -977,6 +977,19 @@
             border: 2px solid #000000 !important;
         }
 
+        #achDot {
+            display: none;
+            position: absolute;
+            top: 8px !important;
+            right: 10px !important;
+            width: 12px;
+            height: 12px;
+            background-color: #ffc800;
+            border-radius: 50%;
+            box-shadow: none !important;
+            border: 2px solid #000000 !important;
+        }
+
         .card-dot {
             position: absolute !important;
             top: 9px !important;
@@ -1166,6 +1179,11 @@
             box-shadow: 0 0 10px rgba(255, 20, 20, 0.4) !important;
         }
 
+        .tab-btn-ach-alert-border {
+            border: 3px solid #ffc800 !important;
+            box-shadow: 0 0 10px rgba(255, 200, 0, 0.4) !important;
+        }
+
         #balloonLayer {
             position: fixed !important;
             top: 0 !important;
@@ -1248,6 +1266,9 @@
         .ach-row:hover {
             background: rgba(255,255,255,0.05);
         }
+        .ach-row.obtained:hover {
+            background: rgba(255,255,255,0.02);
+        }
         .ach-img-wrap {
             position: relative;
             width: 100px;
@@ -1263,17 +1284,17 @@
             object-fit: cover;
             display: block;
         }
-        .ach-img-wrap.rank-bronze { animation: medalBreathInventory 3.5s ease-in-out infinite; --rarity-color: #ff8c00; }
-        .ach-img-wrap.rank-silver { animation: medalBreathInventory 3.5s ease-in-out infinite; --rarity-color: #c0c0c0; }
-        .ach-img-wrap.rank-gold   { animation: medalBreathInventory 3.5s ease-in-out infinite; --rarity-color: #ffc800; }
+        .ach-img-wrap.rank-bronze { --rarity-color: #ff8c00; filter: drop-shadow(0 0 3px #ff8c00) drop-shadow(0 0 6px #ff8c00); }
+        .ach-img-wrap.rank-silver { --rarity-color: #c0c0c0; filter: drop-shadow(0 0 3px #c0c0c0) drop-shadow(0 0 6px #c0c0c0); }
+        .ach-img-wrap.rank-gold   { --rarity-color: #ffc800; filter: drop-shadow(0 0 3px #ffc800) drop-shadow(0 0 6px #ffc800); }
         .ach-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
         .ach-name { font-size: 1.2rem; font-weight: bold; color: #fff; }
         .ach-condition { font-size: 0.95rem; color: #b5bed9; line-height: 1.4; word-break: break-word; }
-        .ach-date { font-size: 0.85rem; color: #8892b0; margin-top: 2px; }
+        .ach-date { font-size: 0.85rem; color: #00ff66; margin-top: 2px; }
         .ach-row.unobtained .ach-name { color: #8892b0; }
         .ach-row.unobtained .ach-condition { color: #667090; }
         .ach-row.unobtained .ach-img { filter: grayscale(1) opacity(0.55); }
-        .ach-row.unobtained .ach-img-wrap { animation: none !important; }
+        .ach-row.unobtained .ach-img-wrap { animation: none !important; filter: none !important; }
 
         #achievementToastLayer {
             position: fixed !important;
@@ -1358,7 +1379,7 @@
                 <button class="tab-btn" data-tab="inventory" style="position: relative;">🎒 Инвентарь <span id="invDot"></span></button>
                 <button class="tab-btn" data-tab="collection">📖 Коллекция</button>
                 <button class="tab-btn" data-tab="stats">📊 Статистика</button>
-                <button class="tab-btn" data-tab="achievements">🏆 Достижения</button>
+                <button class="tab-btn" data-tab="achievements" style="position: relative;">🏆 Достижения <span id="achDot"></span></button>
             </div>
 
             <div class="app-project-title" style="font-family: 'Great Vibes', cursive !important; font-size: 4rem !important; font-weight: bold !important; color: #ff18ab !important; text-shadow: 0 0 15px rgba(255, 24, 171, 0.6) !important; letter-spacing: 0px !important; white-space: nowrap !important; box-sizing: border-box !important; margin: 0 0 0 40px !important; text-align: center !important;">The Roulette of Love</div>
@@ -1486,7 +1507,8 @@
             case: createPreloadedAudio('keis.mp3'),
             inventory: createPreloadedAudio('inventar.mp3'),
             collection: createPreloadedAudio('kollekcia.mp3'),
-            stats: createPreloadedAudio('statistika.mp3')
+            stats: createPreloadedAudio('statistika.mp3'),
+            achievements: createPreloadedAudio('achivki.mp3')
         };
 
         const ALL_APP_SOUNDS = [
@@ -1733,6 +1755,7 @@
             itemClicks: {},
             itemRollCounters: {},
             achievements: {},
+            unviewedAchievements: [],
             visitStreak: 0,
             lastVisitDate: ""
         };
@@ -1812,13 +1835,14 @@
                         maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                         heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
                         mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
-                        achievements: {}, visitStreak: 0, lastVisitDate: ""
+                        achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: ""
                     };
                     
                     if (!extendedStats.dailyCalendar) extendedStats.dailyCalendar = {};
                     if (!extendedStats.itemClicks) extendedStats.itemClicks = {};
                     if (!extendedStats.itemRollCounters) extendedStats.itemRollCounters = {};
                     if (!extendedStats.achievements) extendedStats.achievements = {};
+                    if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = [];
                     if (typeof extendedStats.visitStreak !== "number") extendedStats.visitStreak = 0;
                     if (typeof extendedStats.lastVisitDate !== "string") extendedStats.lastVisitDate = "";
                     
@@ -1834,7 +1858,7 @@
                         maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                         heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
                         mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
-                        achievements: {}, visitStreak: 0, lastVisitDate: ""
+                        achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: ""
                     };
                     console.log("🟡 Аккаунт новый, в облаке нет старых данных. Инициализированы дефолтные значения.");
                 }
@@ -2649,11 +2673,15 @@
 
         function checkAchievements() {
             if (!extendedStats.achievements) extendedStats.achievements = {};
+            if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = [];
             let changed = false;
             for (const ach of ACHIEVEMENTS) {
                 if (extendedStats.achievements[ach.id]) continue;
                 if (isAchievementSatisfied(ach)) {
                     extendedStats.achievements[ach.id] = { obtainedAt: new Date().toISOString() };
+                    if (!extendedStats.unviewedAchievements.includes(ach.id)) {
+                        extendedStats.unviewedAchievements.push(ach.id);
+                    }
                     changed = true;
                     showAchievementToast(ach);
                 }
@@ -2689,7 +2717,7 @@
             toast.innerHTML = `
                 <img class="ach-toast-img" src="${ach.img}" alt="">
                 <div class="ach-toast-text">
-                    <div class="ach-toast-label">Достижение получено!</div>
+                    <div class="ach-toast-label">Открыто достижение!</div>
                     <div class="ach-toast-name">${escapeHtml(ach.name)}</div>
                 </div>
             `;
@@ -2709,7 +2737,7 @@
                     toast.remove();
                     processAchievementToastQueue();
                 }, 400);
-            }, 4000);
+            }, 10000);
         }
 
         function renderAchievements() {
@@ -2749,8 +2777,9 @@
                 `;
             }
 
+            const totalAch = ACHIEVEMENTS.length;
             let html = "";
-            html += `<h2 class="ach-half-title">Полученные достижения</h2>`;
+            html += `<h2 class="ach-half-title">Полученные достижения (${obtained.length}/${totalAch})</h2>`;
             if (obtained.length === 0) {
                 html += `<div style="color:#8892b0;padding:10px 0;">Пока нет полученных достижений</div>`;
             } else {
@@ -2761,7 +2790,7 @@
 
             if (unOrdered.length > 0) {
                 html += `<hr class="ach-divider">`;
-                html += `<h2 class="ach-half-title">Неполученные достижения</h2>`;
+                html += `<h2 class="ach-half-title">Неполученные достижения (${unOrdered.length})</h2>`;
                 html += `<div class="ach-list">`;
                 for (const ach of unOrdered) html += rowHtml(ach, false, null);
                 html += `</div>`;
@@ -2774,11 +2803,15 @@
                 row.addEventListener("mouseenter", () => showAchievementTooltip(id, row));
                 row.addEventListener("mouseleave", hideAchievementTooltip);
             });
+
+            setupAchVisibilityObserver();
+            updateAchTabNotificationState();
         }
 
         function showAchievementTooltip(achId, anchorEl) {
             const ach = ACHIEVEMENTS_BY_ID[achId];
             if (!ach) return;
+            if (ach.hidden) return;
             if (extendedStats.achievements && extendedStats.achievements[achId]) return;
 
             const tt = document.getElementById("achievementTooltip");
@@ -2796,6 +2829,10 @@
             if (left + ttRect.width > window.innerWidth - 10) {
                 left = rect.left - ttRect.width - 12;
             }
+            if (left < 10) left = 10;
+            if (left + ttRect.width > window.innerWidth - 10) {
+                left = window.innerWidth - ttRect.width - 10;
+            }
             if (top + ttRect.height > window.innerHeight - 10) {
                 top = window.innerHeight - ttRect.height - 10;
             }
@@ -2807,6 +2844,76 @@
         function hideAchievementTooltip() {
             const tt = document.getElementById("achievementTooltip");
             if (tt) tt.style.display = "none";
+        }
+
+        let achVisibilityObserver = null;
+
+        function setupAchVisibilityObserver() {
+            if (achVisibilityObserver) {
+                achVisibilityObserver.disconnect();
+                achVisibilityObserver = null;
+            }
+            const container = document.getElementById("achievementsContainer");
+            if (!container) return;
+
+            achVisibilityObserver = new IntersectionObserver((entries) => {
+                let changed = false;
+                for (const entry of entries) {
+                    if (!entry.isIntersecting) continue;
+                    const row = entry.target;
+                    const id = Number(row.getAttribute("data-ach-id"));
+                    if (!id) continue;
+                    const idx = extendedStats.unviewedAchievements.indexOf(id);
+                    if (idx >= 0) {
+                        extendedStats.unviewedAchievements.splice(idx, 1);
+                        changed = true;
+                    }
+                }
+                if (changed) {
+                    saveExtendedStats();
+                    updateAchTabNotificationState();
+                }
+            }, {
+                root: null,
+                rootMargin: "0px",
+                threshold: 0.5
+            });
+
+            container.querySelectorAll(".ach-row.obtained").forEach(row => {
+                achVisibilityObserver.observe(row);
+            });
+        }
+
+        function updateAchTabNotificationState() {
+            const achDot = document.getElementById("achDot");
+            const achTabBtn = document.querySelector('.tab-btn[data-tab="achievements"]');
+            if (!achTabBtn) return;
+
+            const hasUnviewed = Array.isArray(extendedStats.unviewedAchievements) && extendedStats.unviewedAchievements.length > 0;
+            const isCurrentlyInAch = achTabBtn.classList.contains("active");
+
+            if (hasUnviewed) {
+                if (isCurrentlyInAch) {
+                    if (achDot) achDot.style.display = "none";
+                    const anyNotVisible = extendedStats.unviewedAchievements.some(id => {
+                        const row = document.querySelector(`.ach-row[data-ach-id="${id}"]`);
+                        if (!row) return true;
+                        const r = row.getBoundingClientRect();
+                        return r.bottom < 0 || r.top > window.innerHeight;
+                    });
+                    if (anyNotVisible) {
+                        achTabBtn.classList.add("tab-btn-ach-alert-border");
+                    } else {
+                        achTabBtn.classList.remove("tab-btn-ach-alert-border");
+                    }
+                } else {
+                    if (achDot) achDot.style.display = "inline-block";
+                    achTabBtn.classList.remove("tab-btn-ach-alert-border");
+                }
+            } else {
+                if (achDot) achDot.style.display = "none";
+                achTabBtn.classList.remove("tab-btn-ach-alert-border");
+            }
         }
         // ==================== КОНЕЦ БЛОКА ДОСТИЖЕНИЙ ====================
 
@@ -3130,6 +3237,7 @@
             if (dm) dm.style.setProperty("display", "none", "important");
 
             updateTabsNotificationState();
+            updateAchTabNotificationState();
 
             setActiveMedalPortalVisible(true);
         }
@@ -3638,9 +3746,11 @@
                     
                     if (id === "achievements") {
                         renderAchievements();
+                        setupAchVisibilityObserver();
                     }
                     
                     updateTabsNotificationState();
+                    updateAchTabNotificationState();
 
                     if (id === "case") {
                         setActiveMedalPortalVisible(true);
@@ -3985,6 +4095,7 @@
             }
             
             updateTabsNotificationState();
+            updateAchTabNotificationState();
             
             console.log("✅ UI обновлён");
         }
@@ -4187,7 +4298,7 @@
                     maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                     heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
                     mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
-                    achievements: {}, visitStreak: 0, lastVisitDate: ""
+                    achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: ""
                 };
                 
                 if (currentUserUid) {
@@ -4403,6 +4514,7 @@
                 } else {
                     topBtn.style.display = "none";
                 }
+                updateAchTabNotificationState();
             });
             topBtn.onclick = () => {
                 window.scrollTo({ top: 0, behavior: "smooth" });
