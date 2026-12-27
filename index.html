@@ -1261,12 +1261,9 @@
             border-radius: 20px;
             padding: 14px 18px;
             position: relative;
-            transition: background 0.2s ease;
+            transition: none !important;
         }
         .ach-row:hover {
-            background: rgba(255,255,255,0.05);
-        }
-        .ach-row.obtained:hover {
             background: rgba(255,255,255,0.02);
         }
         .ach-img-wrap {
@@ -1329,21 +1326,6 @@
         .ach-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .ach-toast-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #00ff66; font-weight: bold; }
         .ach-toast-name { font-size: 1rem; font-weight: bold; color: #fff; word-break: break-word; }
-
-        #achievementTooltip {
-            position: fixed !important;
-            z-index: 1000001 !important;
-            background: #0d1326;
-            border: 1px solid rgba(255,255,255,0.15);
-            border-radius: 14px;
-            padding: 10px 14px;
-            max-width: 320px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
-            display: none;
-            pointer-events: none;
-        }
-        #achievementTooltip .tt-name { font-size: 1rem; font-weight: bold; color: #fff; margin-bottom: 4px; }
-        #achievementTooltip .tt-progress { font-size: 0.9rem; color: #b5bed9; line-height: 1.4; }
     </style>
 </head>
 <body>
@@ -1382,7 +1364,7 @@
                 <button class="tab-btn" data-tab="achievements" style="position: relative;">🏆 Достижения <span id="achDot"></span></button>
             </div>
 
-            <div class="app-project-title" style="font-family: 'Great Vibes', cursive !important; font-size: 4rem !important; font-weight: bold !important; color: #ff18ab !important; text-shadow: 0 0 15px rgba(255, 24, 171, 0.6) !important; letter-spacing: 0px !important; white-space: nowrap !important; box-sizing: border-box !important; margin: 0 0 0 40px !important; text-align: center !important;">The Roulette of Love</div>
+            <div class="app-project-title" style="font-family: 'Great Vibes', cursive !important; font-size: 4rem !important; font-weight: bold !important; color: #ff18ab !important; text-shadow: 0 0 15px rgba(255, 24, 171, 0.6) !important; letter-spacing: 0px !important; white-space: nowrap !important; box-sizing: border-box !important; margin: 0 !important; padding: 0 20px !important; flex: 1 !important; text-align: center !important;">The Roulette of Love</div>
 
             <div class="audio-controls" style="margin-bottom: 0 !important; margin-left: 0 !important;">
                 <button id="muteBtn" class="small-reset" style="background: none; padding: 0; font-size: 1.2rem; cursor: pointer;">🔊</button>
@@ -1446,7 +1428,6 @@
     </div>
 
     <div id="achievementToastLayer"></div>
-    <div id="achievementTooltip"></div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
@@ -1465,6 +1446,77 @@
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getDatabase(app);
+
+        // ==================== ПРЕДЗАГРУЗКА ВСЕХ РЕСУРСОВ ====================
+        const PRELOAD_IMAGES = [
+            'images/favik.png',
+            'images/sifon.png',
+            'images/schastlivivmeste.png',
+            'images/zaglushka.png'
+        ];
+        const PRELOAD_AUDIO = [
+            'dostizenie.mp3',
+            'click.mp3',
+            'hlopushka.mp3',
+            'achivki.mp3',
+            'keis.mp3',
+            'inventar.mp3',
+            'kollekcia.mp3',
+            'statistika.mp3',
+            'obichnii.mp3',
+            'redkii.mp3',
+            'sverhredkii.mp3',
+            'epicheskii.mp3',
+            'mificheskii.mp3',
+            'legendarnii.mp3',
+            'aa.mp3', 'apchi.mp3', 'hihihi.mp3', 'oou.mp3', 'ou.mp3',
+            'puk.mp3', 'rigaet.mp3', 'uuu.mp3', 'yeah.mp3',
+            'sharik1.mp3', 'sharik2.mp3', 'sharik3.mp3', 'sharik4.mp3', 'sharik5.mp3',
+            'sharik6.mp3', 'sharik7.mp3', 'sharik8.mp3', 'sharik9.mp3', 'sharik10.mp3',
+            'sharik11.mp3', 'sharik12.mp3', 'sharik13.mp3', 'sharik14.mp3', 'sharik15.mp3',
+            'sharik16.mp3', 'sharik17.mp3', 'sharik18.mp3', 'sharik19.mp3', 'sharik20.mp3'
+        ];
+
+        function preloadAllResources() {
+            const total = PRELOAD_IMAGES.length + PRELOAD_AUDIO.length;
+            let loaded = 0;
+            let failed = 0;
+
+            const updateLog = () => {
+                const remaining = total - loaded - failed;
+                console.log(`📦 Загрузка ресурсов: ${loaded}/${total} готово, ${failed} ошибок, осталось ${remaining}`);
+            };
+
+            console.log(`🚀 Старт предзагрузки: ${PRELOAD_IMAGES.length} картинок + ${PRELOAD_AUDIO.length} звуков = ${total} файлов`);
+            updateLog();
+
+            const onDone = (ok) => {
+                if (ok) loaded++; else failed++;
+                updateLog();
+                if (loaded + failed === total) {
+                    console.log(`✅ ПРЕДЗАГРУЗКА ЗАВЕРШЕНА: ${loaded} успешно, ${failed} ошибок. Сайт готов к работе!`);
+                    window.__resourcesLoaded = true;
+                }
+            };
+
+            PRELOAD_IMAGES.forEach(src => {
+                const img = new Image();
+                img.onload = () => onDone(true);
+                img.onerror = () => onDone(false);
+                img.src = src;
+            });
+
+            PRELOAD_AUDIO.forEach(src => {
+                const audio = new Audio();
+                audio.preload = "auto";
+                audio.oncanplaythrough = () => onDone(true);
+                audio.onerror = () => onDone(false);
+                audio.src = src;
+            });
+        }
+
+        window.__resourcesLoaded = false;
+        preloadAllResources();
 
         let currentUserUid = null;
         let isDataLoaded = false;
@@ -1635,7 +1687,34 @@
             { id: 47, name: "Достижение 47", condition: "Посетите игру 365 дней подряд",               img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "visitStreak:365" },
             { id: 48, name: "Достижение 48", condition: "Лопните победный шарик",                      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "balloonPop" },
             { id: 49, name: "Достижение 49", condition: "Измените громкость игры",                     img: "images/zaglushka.png", rank: "none",   hidden: true,  trigger: "volumeChange" },
-            { id: 50, name: "Достижение 50", condition: "Откройте один и тот же предмет 100 раз",      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "itemClicks:100" }
+            { id: 50, name: "Достижение 50", condition: "Откройте один и тот же предмет 100 раз",      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "itemClicks:100" },
+            { id: 51, name: "Достижение 51", condition: "Посетите игру весной",                       img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:spring" },
+            { id: 52, name: "Достижение 52", condition: "Посетите игру летом",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:summer" },
+            { id: 53, name: "Достижение 53", condition: "Посетите игру осенью",                       img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:autumn" },
+            { id: 54, name: "Достижение 54", condition: "Посетите игру зимой",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:winter" },
+            { id: 55, name: "Достижение 55", condition: "Посетите игру в Новый год",                  img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:newyear" },
+            { id: 56, name: "Достижение 56", condition: "Посетите игру 8 марта",                      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:mar8" },
+            { id: 57, name: "Достижение 57", condition: "Посетите игру 23 февраля",                   img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:feb23" },
+            { id: 58, name: "Достижение 58", condition: "Посетите игру 14 февраля",                   img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:feb14" },
+            { id: 59, name: "Достижение 59", condition: "Посетите игру 1 мая",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:may1" },
+            { id: 60, name: "Достижение 60", condition: "Посетите игру 9 мая",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:may9" },
+            { id: 61, name: "Достижение 61", condition: "Посетите игру 27 мая",                       img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:may27" },
+            { id: 62, name: "Достижение 62", condition: "Посетите игру 1 ноября",                     img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:nov1" },
+            { id: 63, name: "Ебливая Говнина", condition: "Посетите игру 12 июня",                    img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:jun12" },
+            { id: 64, name: "Любимка", condition: "Откройте один и тот же предмет 100 раз",            img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "itemClicks:100" },
+            { id: 65, name: "Началось..", condition: "Выбейте свой первый дубликат",                   img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "duplicates:1" },
+            { id: 66, name: "Что, уже скучно?", condition: "Выбейте 100 дубликатов подряд",            img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "dryStreak:100" },
+            { id: 67, name: "Чет как-то все одинаково..", condition: "Выбейте 500 дубликатов подряд",  img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "dryStreak:500" },
+            { id: 68, name: "Не надоело?", condition: "Выбейте 1000 дубликатов подряд",                img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "dryStreak:1000" },
+            { id: 69, name: "Тебе что, заняться больше нечем?", condition: "Выбейте 5000 дубликатов подряд", img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "dryStreak:5000" },
+            { id: 70, name: "Тут больше делать нечего", condition: "Выбейте 10 000 дубликатов подряд", img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "dryStreak:10000" },
+            { id: 71, name: "Честно, я в ахуе", condition: "Выбейте 100 000 дубликатов подряд",        img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "dryStreak:100000" },
+            { id: 72, name: "Фулл-хаус", condition: "Выбейте по 1 предмету каждой редкости",           img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "fullHouse" },
+            { id: 73, name: "Спасибо, что уделяешь мне время", condition: "Совершите 100 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "none", hidden: false, trigger: "rollsInDay:100" },
+            { id: 74, name: "Я смотрю, у тебя много времени", condition: "Совершите 500 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "rollsInDay:500" },
+            { id: 75, name: "Я вижу — ты не человек", condition: "Совершите 1000 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rollsInDay:1000" },
+            { id: 76, name: "Повелитель времени", condition: "Совершите 2000 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "gold", hidden: false, trigger: "rollsInDay:2000" },
+            { id: 77, name: "Первые повторы", condition: "Выбейте свои первые 10 дубликатов",          img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "duplicates:10" }
         ];
         const ACHIEVEMENTS_BY_ID = {};
         ACHIEVEMENTS.forEach(a => ACHIEVEMENTS_BY_ID[a.id] = a);
@@ -1757,7 +1836,9 @@
             achievements: {},
             unviewedAchievements: [],
             visitStreak: 0,
-            lastVisitDate: ""
+            lastVisitDate: "",
+            totalDuplicates: 0,
+            maxRollsInDay: 0
         };
 
         const verdictTexts = {
@@ -1835,7 +1916,8 @@
                         maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                         heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
                         mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
-                        achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: ""
+                        achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: "",
+                        totalDuplicates: 0, maxRollsInDay: 0
                     };
                     
                     if (!extendedStats.dailyCalendar) extendedStats.dailyCalendar = {};
@@ -1845,6 +1927,8 @@
                     if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = [];
                     if (typeof extendedStats.visitStreak !== "number") extendedStats.visitStreak = 0;
                     if (typeof extendedStats.lastVisitDate !== "string") extendedStats.lastVisitDate = "";
+                    if (typeof extendedStats.totalDuplicates !== "number") extendedStats.totalDuplicates = 0;
+                    if (typeof extendedStats.maxRollsInDay !== "number") extendedStats.maxRollsInDay = 0;
                     
                     inventory = inventory.filter(invItem => ITEMS.some(actualItem => actualItem.id === invItem.id));
                     
@@ -1858,7 +1942,8 @@
                         maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                         heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
                         mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
-                        achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: ""
+                        achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: "",
+                        totalDuplicates: 0, maxRollsInDay: 0
                     };
                     console.log("🟡 Аккаунт новый, в облаке нет старых данных. Инициализированы дефолтные значения.");
                 }
@@ -1915,6 +2000,7 @@
                 return true;
             } else {
                 invRecord.duplicatesCount = (invRecord.duplicatesCount || 0) + 1;
+                extendedStats.totalDuplicates = (extendedStats.totalDuplicates || 0) + 1;
                 saveData();
                 return false;
             }
@@ -2612,6 +2698,42 @@
                 const limit = Number(arg);
                 return Object.values(extendedStats.itemClicks || {}).some(c => c >= limit);
             }
+            if (key === "season") {
+                const now = new Date();
+                const m = now.getMonth() + 1;
+                const d = now.getDate();
+                if (arg === "spring") return m >= 3 && m <= 5;
+                if (arg === "summer") return m >= 6 && m <= 8;
+                if (arg === "autumn") return (m === 9 && d >= 2) || m === 10 || m === 11;
+                if (arg === "winter") return m === 12 || m === 1 || m === 2;
+                return false;
+            }
+            if (key === "holiday") {
+                const now = new Date();
+                const m = now.getMonth() + 1;
+                const d = now.getDate();
+                if (arg === "newyear") return (m === 12 && d === 31) || (m === 1 && d === 1);
+                if (arg === "mar8") return m === 3 && d === 8;
+                if (arg === "feb23") return m === 2 && d === 23;
+                if (arg === "feb14") return m === 2 && d === 14;
+                if (arg === "may1") return m === 5 && d === 1;
+                if (arg === "may9") return m === 5 && d === 9;
+                if (arg === "may27") return m === 5 && d === 27;
+                if (arg === "nov1") return m === 11 && d === 1;
+                if (arg === "jun12") return m === 6 && d === 12;
+                return false;
+            }
+            if (key === "duplicates") {
+                return (extendedStats.totalDuplicates || 0) >= Number(arg);
+            }
+            if (key === "fullHouse") {
+                return ['common','rare','superRare','epic','mythic','legendary'].every(r =>
+                    ITEMS.some(i => i.rarityKey === r && hasItem(i.id))
+                );
+            }
+            if (key === "rollsInDay") {
+                return (extendedStats.maxRollsInDay || 0) >= Number(arg);
+            }
             return false;
         }
 
@@ -2656,6 +2778,20 @@
             if (key === "itemClicks") {
                 const max = Math.max(0, ...Object.values(extendedStats.itemClicks || {}));
                 return `Максимум открытий предмета: ${max} / ${arg}`;
+            }
+            if (key === "duplicates") {
+                return `Дубликатов всего: ${extendedStats.totalDuplicates || 0} / ${arg}`;
+            }
+            if (key === "fullHouse") {
+                const has = ['common','rare','superRare','epic','mythic','legendary']
+                    .filter(r => ITEMS.some(i => i.rarityKey === r && hasItem(i.id))).length;
+                return `Редкостей собрано: ${has} / 6`;
+            }
+            if (key === "rollsInDay") {
+                return `Максимум за сутки: ${extendedStats.maxRollsInDay || 0} / ${arg}`;
+            }
+            if (key === "season" || key === "holiday") {
+                return "Секретное достижение";
             }
             return "";
         }
@@ -2798,52 +2934,8 @@
 
             container.innerHTML = html;
 
-            container.querySelectorAll(".ach-row.unobtained").forEach(row => {
-                const id = Number(row.getAttribute("data-ach-id"));
-                row.addEventListener("mouseenter", () => showAchievementTooltip(id, row));
-                row.addEventListener("mouseleave", hideAchievementTooltip);
-            });
-
             setupAchVisibilityObserver();
             updateAchTabNotificationState();
-        }
-
-        function showAchievementTooltip(achId, anchorEl) {
-            const ach = ACHIEVEMENTS_BY_ID[achId];
-            if (!ach) return;
-            if (ach.hidden) return;
-            if (extendedStats.achievements && extendedStats.achievements[achId]) return;
-
-            const tt = document.getElementById("achievementTooltip");
-            if (!tt) return;
-            tt.innerHTML = `
-                <div class="tt-name">${escapeHtml(ach.name)}</div>
-                <div class="tt-progress">${escapeHtml(getAchievementProgressText(ach))}</div>
-            `;
-            tt.style.display = "block";
-
-            const rect = anchorEl.getBoundingClientRect();
-            const ttRect = tt.getBoundingClientRect();
-            let left = rect.right + 12;
-            let top = rect.top;
-            if (left + ttRect.width > window.innerWidth - 10) {
-                left = rect.left - ttRect.width - 12;
-            }
-            if (left < 10) left = 10;
-            if (left + ttRect.width > window.innerWidth - 10) {
-                left = window.innerWidth - ttRect.width - 10;
-            }
-            if (top + ttRect.height > window.innerHeight - 10) {
-                top = window.innerHeight - ttRect.height - 10;
-            }
-            if (top < 10) top = 10;
-            tt.style.left = left + "px";
-            tt.style.top = top + "px";
-        }
-
-        function hideAchievementTooltip() {
-            const tt = document.getElementById("achievementTooltip");
-            if (tt) tt.style.display = "none";
         }
 
         let achVisibilityObserver = null;
@@ -3555,6 +3647,9 @@
                 extendedStats.mostRollsInDayCount = extendedStats.dailyCalendar[safeDateKey];
                 extendedStats.mostRollsInDayDate = todayStr;
             }
+            if (extendedStats.dailyCalendar[safeDateKey] > (extendedStats.maxRollsInDay || 0)) {
+                extendedStats.maxRollsInDay = extendedStats.dailyCalendar[safeDateKey];
+            }
             
             ITEMS.forEach(i => {
                 if (!hasItem(i.id)) {
@@ -3563,6 +3658,9 @@
                 }
             });
             saveExtendedStats();
+            
+            // Проверяем достижения про вращения СРАЗУ — до анимации спина
+            checkAchievements();
             
             isSpinning = true;
             btn.disabled = true;
@@ -4146,6 +4244,9 @@
                 extendedStats.mostRollsInDayCount = extendedStats.dailyCalendar[safeDateKey];
                 extendedStats.mostRollsInDayDate = todayStr;
             }
+            if (extendedStats.dailyCalendar[safeDateKey] > (extendedStats.maxRollsInDay || 0)) {
+                extendedStats.maxRollsInDay = extendedStats.dailyCalendar[safeDateKey];
+            }
             
             ITEMS.forEach(i => {
                 if (!hasItem(i.id)) {
@@ -4154,6 +4255,8 @@
                 }
             });
             saveExtendedStats();
+            
+            checkAchievements();
             
             const filteredItems = ITEMS.filter(i => i.rarityKey === rarityKey);
             if (filteredItems.length === 0) {
@@ -4298,7 +4401,8 @@
                     maxDryStreak: 0, currentDryStreak: 0, heavyItemName: "Нет предметов",
                     heavyItemRarity: "common", heavyItemRolls: 0, mostRollsInDayDate: "--",
                     mostRollsInDayCount: 0, dailyCalendar: {}, itemClicks: {}, itemRollCounters: {},
-                    achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: ""
+                    achievements: {}, unviewedAchievements: [], visitStreak: 0, lastVisitDate: "",
+                    totalDuplicates: 0, maxRollsInDay: 0
                 };
                 
                 if (currentUserUid) {
