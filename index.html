@@ -373,25 +373,33 @@
         .ach-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .ach-toast-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #00ff66; font-weight: bold; }
         .ach-toast-name { font-size: 1rem; font-weight: bold; color: #fff; word-break: break-word; }
-        #dailyLoginOverlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; background: rgba(5,7,15,0.88) !important; backdrop-filter: blur(12px) !important; z-index: 2000000 !important; display: none !important; justify-content: center !important; align-items: flex-start !important; padding: 16px 20px !important; box-sizing: border-box !important; overflow-y: auto !important; }
+        #dailyLoginOverlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; background: rgba(5,7,15,0.88) !important; backdrop-filter: blur(12px) !important; z-index: 2000000 !important; display: none !important; justify-content: center !important; align-items: center !important; padding: 10px 16px !important; box-sizing: border-box !important; overflow: hidden !important; }
         #dailyLoginOverlay.show { display: flex !important; }
-        .daily-login-card { background: #0d1326; border-radius: 28px; padding: 18px 24px 20px 24px; max-width: 1000px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6); animation: finalPop 0.3s ease-out; border: 2px solid rgba(0,255,102,0.25); box-sizing: border-box; position: relative; margin: 0 auto; }
-        .daily-login-title { text-align: center; font-size: 1.9rem; font-weight: 900; color: #00ff66; text-shadow: 0 0 20px rgba(0,255,102,0.5); letter-spacing: 4px; margin: 0 0 6px 0; text-transform: uppercase; }
-        .daily-login-subtitle { text-align: center; font-size: 0.95rem; color: #b5bed9; margin: 0 auto 14px auto; max-width: 720px; line-height: 1.4; }
-        .daily-login-days-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 14px; }
-        .daily-login-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+        .daily-login-card { background: #0d1326; border-radius: 24px; padding: 14px 20px 16px 20px; max-width: 960px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6); animation: finalPop 0.3s ease-out; border: 2px solid rgba(0,255,102,0.25); box-sizing: border-box; position: relative; margin: 0 auto; }
+        .daily-login-title { text-align: center; font-size: 1.6rem; font-weight: 900; color: #00ff66; text-shadow: 0 0 20px rgba(0,255,102,0.5); letter-spacing: 4px; margin: 0 0 4px 0; text-transform: uppercase; }
+        .daily-login-subtitle { text-align: center; font-size: 0.85rem; color: #b5bed9; margin: 0 auto 10px auto; max-width: 720px; line-height: 1.35; }
+        .daily-login-days-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 10px; }
+        .daily-login-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
         .daily-day-cell { display: flex; flex-direction: column; align-items: center; width: 160px; }
         .daily-day-img-wrap { position: relative; width: 160px; height: 160px; border-radius: 14px; overflow: hidden; background: #070b14; border: 2px solid rgba(255,255,255,0.08); }
         .daily-day-img { width: 100%; height: 100%; object-fit: cover; display: block; }
         .daily-day-img-wrap.obtained .daily-day-img { filter: grayscale(1) brightness(0.7); }
-        .daily-day-img-wrap.current { border: 4px solid #00ff66 !important; box-shadow: 0 0 18px rgba(0,255,102,0.75), inset 0 0 12px rgba(0,255,102,0.35) !important; }
+        .daily-day-img-wrap.current { border: 4px solid var(--day-color, #00ff66) !important; box-shadow: 0 0 18px var(--day-color, #00ff66), inset 0 0 12px var(--day-color, #00ff66) !important; }
+        .daily-day-img-wrap.current.day-1 { --day-color: #ffffff; }
+        .daily-day-img-wrap.current.day-2 { --day-color: #ff1414; }
+        .daily-day-img-wrap.current.day-3 { --day-color: #ff8c00; }
+        .daily-day-img-wrap.current.day-4 { --day-color: #ffc800; }
+        .daily-day-img-wrap.current.day-5 { --day-color: #00ff66; }
+        .daily-day-img-wrap.current.day-6 { --day-color: #00e5ff; }
+        .daily-day-img-wrap.current.day-7 { --day-color: #184cff; }
+        .daily-day-img-wrap.current.day-8 { --day-color: #8e18ff; }
         .daily-day-check { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 82px; line-height: 1; color: #00ff66; text-shadow: 0 0 25px rgba(0,255,102,0.9), 0 4px 10px rgba(0,0,0,0.8); display: none; pointer-events: none; user-select: none; }
         .daily-day-img-wrap.obtained .daily-day-check { display: block; }
-        .daily-day-label { font-size: 0.9rem; font-weight: bold; color: #fff; margin-top: 4px; }
+        .daily-day-label { font-size: 1.05rem; font-weight: bold; color: #fff; margin-top: 4px; line-height: 1; }
         .daily-day-cell.future .daily-day-label { color: #8892b0; }
         .daily-day-cell.future .daily-day-img { filter: grayscale(1) opacity(0.4); }
-        .daily-day-mult { font-size: 1.5rem; font-weight: 900; letter-spacing: 1px; line-height: 1.15; margin-top: 4px; text-align: center; min-height: 3.6rem; display: flex; align-items: flex-end; justify-content: center; word-break: break-word; }
-        .daily-day-mult.day-1 { color: #ffffff; font-size: 0.95rem; }
+        .daily-day-mult { font-size: 1.4rem; font-weight: 900; letter-spacing: 1px; line-height: 1.05; margin-top: 0; text-align: center; min-height: 3rem; display: flex; align-items: flex-start; justify-content: center; word-break: break-word; }
+        .daily-day-mult.day-1 { color: #ffffff; font-size: 0.9rem; }
         .daily-day-mult.day-2 { color: #ff1414; }
         .daily-day-mult.day-3 { color: #ff8c00; }
         .daily-day-mult.day-4 { color: #ffc800; }
@@ -399,14 +407,14 @@
         .daily-day-mult.day-6 { color: #00e5ff; }
         .daily-day-mult.day-7 { color: #184cff; }
         .daily-day-mult.day-8 { color: #8e18ff; }
-        .daily-login-bottom { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
-        .daily-login-col { flex: 1 1 280px; display: flex; flex-direction: column; gap: 10px; }
-        .daily-info-plate { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 10px 14px; }
-        .daily-info-plate .plate-title { font-weight: bold; color: #fff; font-size: 0.95rem; margin-bottom: 4px; }
-        .daily-info-plate .plate-text { color: #b5bed9; font-size: 0.85rem; line-height: 1.4; }
+        .daily-login-bottom { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
+        .daily-login-col { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; }
+        .daily-info-plate { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 8px 12px; }
+        .daily-info-plate .plate-title { font-weight: bold; color: #fff; font-size: 0.85rem; margin-bottom: 3px; }
+        .daily-info-plate .plate-text { color: #b5bed9; font-size: 0.78rem; line-height: 1.35; }
         .daily-info-plate .plate-text .red-warn { color: #ff4d4d; font-weight: bold; }
-        .daily-login-ok-btn { background: radial-gradient(circle at 30% 10%, #00ff66, #00cc44); border: none; font-size: 1.3rem; font-weight: bold; padding: 10px 44px; border-radius: 80px; color: #1e1e2a; cursor: pointer; font-family: monospace; letter-spacing: 3px; box-shadow: 0 6px 0 #009933; transition: all 0.2s ease; display: block; margin: 0 auto; }
-        .daily-login-ok-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #009933; }
+        .daily-login-ok-btn { background: radial-gradient(circle at 30% 10%, #00ff66, #00cc44); border: none; font-size: 1.15rem; font-weight: bold; padding: 8px 36px; border-radius: 80px; color: #1e1e2a; cursor: pointer; font-family: monospace; letter-spacing: 3px; box-shadow: 0 5px 0 #009933; transition: all 0.2s ease; display: block; margin: 0 auto; }
+        .daily-login-ok-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #009933; }
         @media (max-width: 1280px) {
             .daily-day-cell, .daily-day-img-wrap { width: 130px; }
             .daily-day-img-wrap { height: 130px; }
@@ -1194,7 +1202,7 @@
             if (key === "thirdAll" || key === "halfAll" || key === "allCollection") { const total = ITEMS.length, got = getCollected().length; if (total === 0) return false; if (key === "thirdAll") return got >= Math.ceil(total / 3); if (key === "halfAll") return got >= Math.ceil(total / 2); return got >= total; }
             if (key === "rolls") return (extendedStats.totalRollsEver || 0) >= Number(arg);
             if (key === "dryStreak") return (extendedStats.maxDryStreak || 0) >= Number(arg);
-            if (key === "visitStreak") return (extendedStats.visitStreak || 0) >= Number(arg);
+            if (key === "visitStreak") return (extendedStats.dailyLoginStreak || 0) >= Number(arg);
             if (key === "balloonPop") return !!extendedStats._balloonPoppedOnce;
             if (key === "volumeChange") return !!extendedStats._volumeChangedOnce;
             if (key === "itemClicks") { const limit = Number(arg); return Object.values(extendedStats.itemClicks || {}).some(c => c >= limit); }
@@ -1213,7 +1221,7 @@
             if (key === "thirdAll" || key === "halfAll" || key === "allCollection") return `Собрано: ${getCollected().length} / ${ITEMS.length}`;
             if (key === "rolls") return `Совершено: ${extendedStats.totalRollsEver || 0} / ${arg}`;
             if (key === "dryStreak") return `Максимальная серия: ${extendedStats.maxDryStreak || 0} / ${arg}`;
-            if (key === "visitStreak") return `Дней подряд: ${extendedStats.visitStreak || 0} / ${arg}`;
+            if (key === "visitStreak") return `Дней подряд: ${extendedStats.dailyLoginStreak || 0} / ${arg}`;
             if (key === "balloonPop") return "Секретное достижение";
             if (key === "volumeChange") return "Секретное достижение";
             if (key === "itemClicks") { const max = Math.max(0, ...Object.values(extendedStats.itemClicks || {})); return `Максимум открытий предмета: ${max} / ${arg}`; }
@@ -1308,9 +1316,12 @@
                 const cell = document.createElement("div");
                 cell.className = "daily-day-cell" + (future ? " future" : "");
                 const dayColorClass = day >= 8 ? "day-8" : `day-${day}`;
-                cell.innerHTML = `<div class="daily-day-img-wrap ${obtained ? "obtained" : ""} ${isCurrent ? "current" : ""}"><img class="daily-day-img" src="${day}denvhoda.png" alt="День ${day}" onerror="this.style.visibility='hidden'"><div class="daily-day-check">✔️</div></div><div class="daily-day-label">${day} день</div><div class="daily-day-mult ${dayColorClass}">${multText(day)}</div>`;
+                cell.innerHTML = `<div class="daily-day-img-wrap ${obtained ? "obtained" : ""} ${isCurrent ? "current " + dayColorClass : ""}"><img class="daily-day-img" src="${day}denvhoda.png" alt="День ${day}" onerror="this.style.visibility='hidden'"><div class="daily-day-check">✔️</div></div><div class="daily-day-label">${day} день</div><div class="daily-day-mult ${dayColorClass}">${multText(day)}</div>`;
                 if (day <= 4) row1.appendChild(cell); else row2.appendChild(cell);
             }
+            const okTexts = ["ОК","ХОРОШО","СПАСИБО, ХОРОШО","ОКЕЙ","ДА-ДА","ПОНЯТНО","HOROSHO","ПРИНЯТО","ЯСНО","Я В КУРСЕ","АГА","УГУ","OKAY","YUP","YEA","YEAH","ЛАДНО","ВСЕ ЯСНО","ДОБРО","БАЗАРУ НЕТ","ТАК ТОЧНО","ЗАМЁТАНО","ПРИНЯТО К СВЕДЕНИЮ","СПАСИБО ЗА ИНФОРМАЦИЮ","ОКИ","ОКЕЮШКИ","ДА БЕЗ Б","ДА НЕ ВОПРОС","НУ ЛАДНО","КАК СКАЖЕШЬ","ПУСТЬ БУДЕТ ТАК","ЛАДНЕНЬКО","УЧТУ","СПАСИБО, ВСЕ ПРОЯСНИЛОСЬ","ПО РУКАМ","ДОГОВОРИЛИСЬ","ПОДТВЕРЖДАЮ","ДОПУСТИМ","УГУМ","Я ПОНИМАЮ","ПОНЯТНЕНЬКО","МЯУ","ПОГНАЛИ!","ВПЕРЕД!","СПРАВЕДЛИВО","АГАСЬ","ЛАДЫ","ОКЭЙ","ПОН","ВИЖУ","ЛАДУШКИ","ОКЕ","ЯСНЕНЬКО","ЛАН","АГА-АГА","SURE"];
+            const okBtn = document.getElementById("dailyLoginOkBtn");
+            if (okBtn) okBtn.textContent = okTexts[Math.floor(Math.random() * okTexts.length)];
             overlay.classList.add("show");
             extendedStats.dailyLoginLastShownDate = today;
             dailyLoginPending = false;
@@ -1776,10 +1787,8 @@
             saveExtendedStats();
             recalcRarityChances();
             updateDailyMultiplierPlate();
-            if (day >= 2) {
-                dailyLoginPending = true;
-                startDailyLoginWatcher();
-            }
+            checkAchievements();
+            if (day >= 2) { dailyLoginPending = true; startDailyLoginWatcher(); }
             console.log(`🧪 [ТЕСТ] Симуляция дня ежедневного входа: day=${day}, множитель=${getDailyLoginMultiplier().toFixed(1)}`);
         };
 
@@ -1794,6 +1803,7 @@
             recalcRarityChances();
             updateDailyMultiplierPlate();
             dailyLoginPending = false;
+            checkAchievements();
             console.log(`🧪 [ТЕСТ] Пропущен 1 день. streak=0, lastDate=${yKey}. Множитель сброшен до 1.0.`);
         };
 
@@ -1807,10 +1817,8 @@
             saveExtendedStats();
             recalcRarityChances();
             updateDailyMultiplierPlate();
-            if (next >= 2) {
-                dailyLoginPending = true;
-                startDailyLoginWatcher();
-            }
+            checkAchievements();
+            if (next >= 2) { dailyLoginPending = true; startDailyLoginWatcher(); }
             console.log(`🧪 [ТЕСТ] +1 день захода без пропуска. streak=${next}, множитель=${getDailyLoginMultiplier().toFixed(1)}`);
         };
 
