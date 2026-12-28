@@ -351,11 +351,9 @@
         .ach-list { display: flex; flex-direction: column; gap: 18px; }
         .ach-row { display: flex; align-items: center; gap: 20px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 20px; padding: 14px 18px; position: relative; transition: none !important; }
         .ach-row:hover { background: rgba(255,255,255,0.02); }
-        .ach-img-wrap { position: relative; width: 100px; height: 100px; flex-shrink: 0; border-radius: 16px; overflow: hidden; background: rgba(0,0,0,0.4); }
+        .ach-img-wrap { position: relative; width: 100px; height: 100px; flex-shrink: 0; border-radius: 16px; overflow: hidden; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; }
         .ach-img { width: 100px; height: 100px; object-fit: cover; display: block; }
-        .ach-img-wrap.rank-bronze { --rarity-color: #ff8c00; filter: drop-shadow(0 0 3px #ff8c00) drop-shadow(0 0 6px #ff8c00); }
-        .ach-img-wrap.rank-silver { --rarity-color: #c0c0c0; filter: drop-shadow(0 0 3px #c0c0c0) drop-shadow(0 0 6px #c0c0c0); }
-        .ach-img-wrap.rank-gold { --rarity-color: #ffc800; filter: drop-shadow(0 0 3px #ffc800) drop-shadow(0 0 6px #ffc800); }
+        .ach-emoji { font-size: 64px; line-height: 1; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
         .ach-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
         .ach-name { font-size: 1.2rem; font-weight: bold; color: #fff; }
         .ach-condition { font-size: 0.95rem; color: #b5bed9; line-height: 1.4; word-break: break-word; }
@@ -363,7 +361,6 @@
         .ach-row.unobtained .ach-name { color: #8892b0; }
         .ach-row.unobtained .ach-condition { color: #667090; }
         .ach-row.unobtained .ach-img { filter: grayscale(1) opacity(0.55); }
-        .ach-row.unobtained .ach-img-wrap { animation: none !important; filter: none !important; }
         #achievementToastLayer { position: fixed !important; right: 20px !important; bottom: 20px !important; z-index: 1000000 !important; display: flex !important; flex-direction: column !important; gap: 12px !important; pointer-events: none !important; }
         .ach-toast { display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, #1b2233, #0d1326); border: 1px solid rgba(0,255,102,0.35); border-radius: 16px; padding: 14px 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); min-width: 320px; max-width: 400px; transform: translateX(120%); opacity: 0; animation: achToastIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: auto; }
         .ach-toast.leaving { animation: achToastOut 0.4s cubic-bezier(0.5, 0, 0.75, 0) forwards !important; }
@@ -810,84 +807,103 @@
         ];
 
         const ACHIEVEMENTS = [
-            { id: 1,  name: "Достижение 1",  condition: "Получите первый обычный предмет",            img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:common" },
-            { id: 2,  name: "Достижение 2",  condition: "Получите первый редкий предмет",              img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:rare" },
-            { id: 3,  name: "Достижение 3",  condition: "Получите первый сверхредкий предмет",         img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:superRare" },
-            { id: 4,  name: "Достижение 4",  condition: "Получите первый эпический предмет",           img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:epic" },
-            { id: 5,  name: "Достижение 5",  condition: "Получите первый мифический предмет",          img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:mythic" },
-            { id: 6,  name: "Достижение 6",  condition: "Получите первый легендарный предмет",         img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "firstRarity:legendary" },
-            { id: 7,  name: "Достижение 7",  condition: "Соберите 1/3 обычных предметов",              img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:common" },
-            { id: 8,  name: "Достижение 8",  condition: "Соберите 1/3 редких предметов",               img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:rare" },
-            { id: 9,  name: "Достижение 9",  condition: "Соберите 1/3 сверхредких предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:superRare" },
-            { id: 10, name: "Достижение 10", condition: "Соберите 1/3 эпических предметов",            img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:epic" },
-            { id: 11, name: "Достижение 11", condition: "Соберите 1/3 мифических предметов",           img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:mythic" },
-            { id: 12, name: "Достижение 12", condition: "Соберите 1/3 легендарных предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdRarity:legendary" },
-            { id: 13, name: "Достижение 13", condition: "Соберите 50% обычных предметов",              img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:common" },
-            { id: 14, name: "Достижение 14", condition: "Соберите 50% редких предметов",               img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:rare" },
-            { id: 15, name: "Достижение 15", condition: "Соберите 50% сверхредких предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:superRare" },
-            { id: 16, name: "Достижение 16", condition: "Соберите 50% эпических предметов",            img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:epic" },
-            { id: 17, name: "Достижение 17", condition: "Соберите 50% мифических предметов",           img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:mythic" },
-            { id: 18, name: "Достижение 18", condition: "Соберите 50% легендарных предметов",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfRarity:legendary" },
-            { id: 19, name: "Достижение 19", condition: "Соберите все обычные предметы",               img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:common" },
-            { id: 20, name: "Достижение 20", condition: "Соберите все редкие предметы",                img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:rare" },
-            { id: 21, name: "Достижение 21", condition: "Соберите все сверхредкие предметы",           img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:superRare" },
-            { id: 22, name: "Достижение 22", condition: "Соберите все эпические предметы",             img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:epic" },
-            { id: 23, name: "Достижение 23", condition: "Соберите все мифические предметы",            img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:mythic" },
-            { id: 24, name: "Достижение 24", condition: "Соберите все легендарные предметы",           img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allRarity:legendary" },
-            { id: 25, name: "Достижение 25", condition: "Получите первый бронзовый предмет",           img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "firstRank:bronze" },
-            { id: 26, name: "Достижение 26", condition: "Получите первый серебряный предмет",          img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "firstRank:silver" },
-            { id: 27, name: "Достижение 27", condition: "Получите первый золотой предмет",             img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "firstRank:gold" },
-            { id: 28, name: "Достижение 28", condition: "Соберите 1/3 всей коллекции",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "thirdAll" },
-            { id: 29, name: "Достижение 29", condition: "Соберите 50% всей коллекции",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "halfAll" },
-            { id: 30, name: "Достижение 30", condition: "Соберите всю коллекцию",                      img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "allCollection" },
-            { id: 31, name: "УРА! Я ЕМ СУПЧИК! КАКОЙ??!", condition: "Совершите первое вращение барабана", img: "images/zaglushka.png", rank: "none", hidden: false, trigger: "rolls:1" },
-            { id: 32, name: "Достижение 32", condition: "Совершите 100 вращений барабана",             img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "rolls:100" },
-            { id: 33, name: "Достижение 33", condition: "Совершите 500 вращений барабана",             img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "rolls:500" },
-            { id: 34, name: "Достижение 34", condition: "Совершите 1000 вращений барабана",            img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rolls:1000" },
-            { id: 35, name: "Достижение 35", condition: "Совершите 5000 вращений барабана",            img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rolls:5000" },
-            { id: 36, name: "Достижение 36", condition: "Совершите 10 000 вращений барабана",          img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:10000" },
-            { id: 37, name: "Достижение 37", condition: "Совершите 100 000 вращений барабана",         img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:100000" },
-            { id: 38, name: "Достижение 38", condition: "Совершите 500 000 вращений барабана",         img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:500000" },
-            { id: 39, name: "Достижение 39", condition: "Совершите 1 000 000 вращений барабана",       img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "rolls:1000000" },
-            { id: 40, name: "Достижение 40", condition: "Выбейте один и тот же предмет 3 раза подряд", img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "dryStreak:3" },
-            { id: 41, name: "Достижение 41", condition: "Посетите игру 3 дня подряд",                  img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "visitStreak:3" },
-            { id: 42, name: "Достижение 42", condition: "Посетите игру 7 дней подряд",                 img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "visitStreak:7" },
-            { id: 43, name: "Достижение 43", condition: "Посетите игру 30 дней подряд",                img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "visitStreak:30" },
-            { id: 44, name: "Достижение 44", condition: "Посетите игру 60 дней подряд",                img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "visitStreak:60" },
-            { id: 45, name: "Достижение 45", condition: "Посетите игру 90 дней подряд",                img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "visitStreak:90" },
-            { id: 46, name: "Достижение 46", condition: "Посетите игру 180 дней подряд",               img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "visitStreak:180" },
-            { id: 47, name: "Достижение 47", condition: "Посетите игру 365 дней подряд",               img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "visitStreak:365" },
-            { id: 48, name: "Достижение 48", condition: "Лопните победный шарик",                      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "balloonPop" },
-            { id: 49, name: "Достижение 49", condition: "Измените громкость игры",                     img: "images/zaglushka.png", rank: "none",   hidden: true,  trigger: "volumeChange" },
-            { id: 50, name: "Достижение 50", condition: "Откройте один и тот же предмет 100 раз",      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "itemClicks:100" },
-            { id: 51, name: "Достижение 51", condition: "Посетите игру весной",                       img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:spring" },
-            { id: 52, name: "Достижение 52", condition: "Посетите игру летом",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:summer" },
-            { id: 53, name: "Достижение 53", condition: "Посетите игру осенью",                       img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:autumn" },
-            { id: 54, name: "Достижение 54", condition: "Посетите игру зимой",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "season:winter" },
-            { id: 55, name: "Достижение 55", condition: "Посетите игру в Новый год",                  img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:newyear" },
-            { id: 56, name: "Достижение 56", condition: "Посетите игру 8 марта",                      img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:mar8" },
-            { id: 57, name: "Достижение 57", condition: "Посетите игру 23 февраля",                   img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:feb23" },
-            { id: 58, name: "Достижение 58", condition: "Посетите игру 14 февраля",                   img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:feb14" },
-            { id: 59, name: "Достижение 59", condition: "Посетите игру 1 мая",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:may1" },
-            { id: 60, name: "Достижение 60", condition: "Посетите игру 9 мая",                        img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:may9" },
-            { id: 61, name: "Достижение 61", condition: "Посетите игру 27 мая",                       img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:may27" },
-            { id: 62, name: "Достижение 62", condition: "Посетите игру 1 ноября",                     img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:nov1" },
-            { id: 63, name: "Ебливая Говнина", condition: "Посетите игру 12 июня",                    img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "holiday:jun12" },
-            { id: 64, name: "Любимка", condition: "Откройте один и тот же предмет 100 раз",            img: "images/zaglushka.png", rank: "bronze", hidden: true,  trigger: "itemClicks:100" },
-            { id: 65, name: "Началось..", condition: "Выбейте свой первый дубликат",                   img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "duplicates:1" },
-            { id: 66, name: "Что, уже скучно?", condition: "Выбейте 100 дубликатов подряд",            img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "dryStreak:100" },
-            { id: 67, name: "Чет как-то все одинаково..", condition: "Выбейте 500 дубликатов подряд",  img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "dryStreak:500" },
-            { id: 68, name: "Не надоело?", condition: "Выбейте 1000 дубликатов подряд",                img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "dryStreak:1000" },
-            { id: 69, name: "Тебе что, заняться больше нечем?", condition: "Выбейте 5000 дубликатов подряд", img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "dryStreak:5000" },
-            { id: 70, name: "Тут больше делать нечего", condition: "Выбейте 10 000 дубликатов подряд", img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "dryStreak:10000" },
-            { id: 71, name: "Честно, я в ахуе", condition: "Выбейте 100 000 дубликатов подряд",        img: "images/zaglushka.png", rank: "gold",   hidden: false, trigger: "dryStreak:100000" },
-            { id: 72, name: "Фулл-хаус", condition: "Выбейте по 1 предмету каждой редкости",           img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "fullHouse" },
-            { id: 73, name: "Спасибо, что уделяешь мне время", condition: "Совершите 100 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "none", hidden: false, trigger: "rollsInDay:100" },
-            { id: 74, name: "Я смотрю, у тебя много времени", condition: "Совершите 500 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "rollsInDay:500" },
-            { id: 75, name: "Я вижу — ты не человек", condition: "Совершите 1000 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rollsInDay:1000" },
-            { id: 76, name: "Повелитель времени", condition: "Совершите 2000 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "gold", hidden: false, trigger: "rollsInDay:2000" },
-            { id: 77, name: "Первые повторы", condition: "Выбейте свои первые 10 дубликатов",          img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "duplicates:10" }
+            { id: 1,  name: "Блестяшка",  condition: "Получи свой первый обычный предмет",            img: "images/blest587.png", rank: "none",   hidden: false, trigger: "firstRarity:common" },
+            { id: 2,  name: "Редкий экземпляр",  condition: "Получи свой первый редкий предмет",              img: "images/redkieyrzz1.png", rank: "none",   hidden: false, trigger: "firstRarity:rare" },
+            { id: 3,  name: "Диковинка",  condition: "Получи свой первый сверхредкий предмет",         img: "images/dikavin79.png", rank: "none",   hidden: false, trigger: "firstRarity:superRare" },
+            { id: 4,  name: "Раритет",  condition: "Получи свой первый эпический предмет",           img: "images/rarkatet46.png", rank: "none",   hidden: false, trigger: "firstRarity:epic" },
+            { id: 5,  name: "Сокровище",  condition: "Получи свой первый мифический предмет",          img: "images/sortovoshw3333.png", rank: "none",   hidden: false, trigger: "firstRarity:mythic" },
+            { id: 6,  name: "Реликвия",  condition: "Получи свой первый легендарный предмет",         img: "images/relikviyayay7.png", rank: "none",   hidden: false, trigger: "firstRarity:legendary" },
+            { id: 7,  name: "Мелочи жизни",  condition: "Собери 1/3 от всех обычных предметов",              img: "images/meloshizisnhah781111.png", rank: "bronze", hidden: false, trigger: "thirdRarity:common" },
+            { id: 8,  name: "Приятное везение",  condition: "Собери 1/3 от всех редких предметов",               img: "images/vezenieodaaa.png", rank: "bronze", hidden: false, trigger: "thirdRarity:rare" },
+            { id: 9,  name: "Ощутимое везение",  condition: "Собери 1/3 от всех сверхредких предметов",          img: "images/oshytimoyes20.png", rank: "bronze", hidden: false, trigger: "thirdRarity:superRare" },
+            { id: 10, name: "Крупная рыба", condition: "Собери 1/3 от всех эпических предметов",            img: "images/ydachiniulovyeeeeeeep3.png", rank: "bronze", hidden: false, trigger: "thirdRarity:epic" },
+            { id: 11, name: "Неслыханное везение", condition: "Собери 1/3 от всех мифических предметов",           img: "images/neslihannoevezeniepravdada3.png", rank: "bronze", hidden: false, trigger: "thirdRarity:mythic" },
+            { id: 12, name: "Настоящая удача", condition: "Собери 1/3 от всех легендарных предметов",          img: "images/ydachanastoyachayadadada2.png", rank: "bronze", hidden: false, trigger: "thirdRarity:legendary" },
+            { id: 13, name: "Благоприятный расклад", condition: "Собери 50% от всех обычных предметов",              img: "images/blagopriyatniraskladtaro0.png", rank: "bronze", hidden: false, trigger: "halfRarity:common" },
+            { id: 14, name: "Веский бонус", condition: "Собери 50% от всех редких предметов",               img: "images/vesssskiybonusctoooo.png", rank: "bronze", hidden: false, trigger: "halfRarity:rare" },
+            { id: 15, name: "Сочный дроп", condition: "Собери 50% от всех сверхредких предметов",          img: "images/dropicsochniietopravdadadada.png", rank: "bronze", hidden: false, trigger: "halfRarity:superRare" },
+            { id: 16, name: "Золотая жила", condition: "Собери 50% от всех эпических предметов",            img: "images/udachniyulovribkiipelmeni4387.png", rank: "bronze", hidden: false, trigger: "halfRarity:epic" },
+            { id: 17, name: "Дикая пруха", condition: "Собери 50% от всех мифических предметов",           img: "images/dikayapruhapyamvaaaaaaay4.png", rank: "bronze", hidden: false, trigger: "halfRarity:mythic" },
+            { id: 18, name: "Счастливый билет", condition: "Собери 50% от всех легендарных предметов",          img: "images/chastliviiybileticvzopyahahah668.png", rank: "bronze", hidden: false, trigger: "halfRarity:legendary" },
+            { id: 19, name: "Маленькая победа", condition: "Собери все обычные предметы",               img: "images/malenkayapobeduddeduschtoopya7.png", rank: "gold",   hidden: false, trigger: "allRarity:common" },
+            { id: 20, name: "Заметный успех", condition: "Собери все редкие предметы",                img: "images/zametniiuspeh2548075087.png", rank: "gold",   hidden: false, trigger: "allRarity:rare" },
+            { id: 21, name: "Счастливая полоса", condition: "Собери все сверхредкие предметы",           img: "images/schastlivayapoloskagovnaikakashki99.png", rank: "gold",   hidden: false, trigger: "allRarity:superRare" },
+            { id: 22, name: "Чистое везение", condition: "Собери все эпические предметы",             img: "images/chistorevezenieopatkakapatpa4360.png", rank: "gold",   hidden: false, trigger: "allRarity:epic" },
+            { id: 23, name: "Благословение фортуны", condition: "Собери все мифические предметы",            img: "images/blagosloveniefortochkivkomnatemoei8.png", rank: "gold",   hidden: false, trigger: "allRarity:mythic" },
+            { id: 24, name: "Джекпот", condition: "Собери все легендарные предметы",           img: "images/dzekpotikbotic308.png", rank: "gold",   hidden: false, trigger: "allRarity:legendary" },
+            { id: 25, name: "Топ-3", condition: "Получи свой первый бронзовый предмет",           img: "images/top3fuckpochemunetop23.png", rank: "bronze", hidden: false, trigger: "firstRank:bronze" },
+            { id: 26, name: "В финале", condition: "Получи свой первый серебряный предмет",          img: "images/vebaleivsouuuuuuuuuuuuu333333f.png", rank: "bronze", hidden: false, trigger: "firstRank:silver" },
+            { id: 27, name: "Высшая лига", condition: "Получи свой первый золотой предмет",             img: "images/vishayaligakakashek942.png", rank: "bronze", hidden: false, trigger: "firstRank:gold" },
+            { id: 28, name: "Барахольщик", condition: "Собери 1/3 от всей коллекции предметов",                 img: "images/baraholsikdaetoyaichti403f2gj2gj0.png", rank: "bronze", hidden: false, trigger: "thirdAll" },
+            { id: 29, name: "Собиратель", condition: "Собери 50% от всей коллекции предметов",                 img: "images/sobiratel5278752bbh522b52b.png", rank: "bronze", hidden: false, trigger: "halfAll" },
+            { id: 30, name: "Коллекционер", condition: "Собери всю коллекцию предметов",                      img: "images/kolleksionershmotuya2tjh92t29jt.png", rank: "gold",   hidden: false, trigger: "allCollection" },
+            { id: 31, name: "Первый шаг к успеху", condition: "Соверши свое первое вращение барабана", img: "images/perviyshakfyuspejf2j92j.png", rank: "none", hidden: false, trigger: "rolls:1" },
+            { id: 32, name: "Барабан набирает ход", condition: "Соверши 100 вращений барабана",             img: "images/barabannabiraethoffj22jf0.png", rank: "none",   hidden: false, trigger: "rolls:100" },
+            { id: 33, name: "Рандом в работе", condition: "Соверши 500 вращений барабана",             img: "images/randomvrabotedamakq00.png", rank: "bronze", hidden: false, trigger: "rolls:500" },
+            { id: 34, name: "Все решает барабан", condition: "Соверши 1000 вращений барабана",            img: "images/barabanvsereshaetdaprinik208308.png", rank: "silver", hidden: false, trigger: "rolls:1000" },
+            { id: 35, name: "Чертово колесо", condition: "Соверши 5000 вращений барабана",            img: "images/chertovokolesoblyat809724.png", rank: "silver", hidden: false, trigger: "rolls:5000" },
+            { id: 36, name: "Адская рулетка", condition: "Соверши 10 000 вращений барабана",          img: "images/adkayaruletkadaadadad987254.png", rank: "gold",   hidden: false, trigger: "rolls:10000" },
+            { id: 37, name: "Бездна прокрутов", condition: "Соверши 100 000 вращений барабана",         img: "images/bezdnaprokrutovblyat2398fjfjfj.png", rank: "gold",   hidden: false, trigger: "rolls:100000" },
+            { id: 38, name: "Большой опыт вращения", condition: "Соверши 500 000 вращений барабана",         img: "images/blolshoyiopitvrasheniaymenya3976.png", rank: "gold",   hidden: false, trigger: "rolls:500000" },
+            { id: 39, name: "Поле чудес", condition: "Соверши 1 000 000 вращений барабана",       img: "images/polechudesuraaaaaaaaa98.png", rank: "gold",   hidden: false, trigger: "rolls:1000000" },
+            { id: 40, name: "Магия повтора", condition: "Выбей один и тот же предмет 3 раза подряд", img: "images/mgamagicofthepovtorblyat967.png", rank: "bronze", hidden: false, trigger: "dryStreak:3" },
+            { id: 41, name: "Прогрев барабана", condition: "Заходи в игру 3 дня подряд",                  img: "images/progrevbarabanahahahah976.png", rank: "bronze", hidden: false, trigger: "visitStreak:3" },
+            { id: 42, name: "Полный цикл", condition: "Заходи в игру 7 дней подряд",                 img: "images/pilniicikl976fgfgf6gf7fr65.png", rank: "bronze", hidden: false, trigger: "visitStreak:7" },
+            { id: 43, name: "Марафон", condition: "Заходи в игру 30 дней подряд",                img: "images/marafonblyatponyalida66990.png", rank: "silver", hidden: false, trigger: "visitStreak:30" },
+            { id: 44, name: "Курс на джекпот", condition: "Заходи в игру 60 дней подряд",                img: "images/kursnadzekpoticabomotic9867.png", rank: "silver", hidden: false, trigger: "visitStreak:60" },
+            { id: 45, name: "Сезон удачи", condition: "Заходи в игру 90 дней подряд",                img: "images/sezonudachiudachauraa9755353535353535hor.png", rank: "gold",   hidden: false, trigger: "visitStreak:90" },
+            { id: 46, name: "Шесть месяцев везения", condition: "Заходи в игру 180 дней подряд",               img: "images/shestmesyacevvezeniya97uhtivay365.png", rank: "gold",   hidden: false, trigger: "visitStreak:180" },
+            { id: 47, name: "Постоянный клиент", condition: "Заходи в игру 365 дней подряд",               img: "images/postoyanniklientoc87265.png", rank: "gold",   hidden: false, trigger: "visitStreak:365" },
+            { id: 48, name: "Точное попадание", condition: "Лопни победный шарик",                      img: "images/tochnoepopapopdadaniepopaaaa86.png", rank: "bronze", hidden: true,  trigger: "balloonPop" },
+            { id: 49, name: "Придирчивый покупатель", condition: "Измени громкость игры",                     img: "images/pridirchiviypokupatelfha9h8qhfuhiuofhiuh.png", rank: "none",   hidden: true,  trigger: "volumeChange" },
+            { id: 50, name: "Любимка", condition: "Раскрой описание одного и того же предмета 100 раз",      img: "images/lubinmkanagnitigirsifhf7f7fasfh9af86.png", rank: "bronze", hidden: true,  trigger: "itemClicks:100" },
+            { id: 51, name: "Оттепель", condition: "Посети игру весной",                       img: "images/tulpankadaichto6t5r4d.png", rank: "bronze", hidden: true,  trigger: "season:spring" },
+            { id: 52, name: "Светлая сторона", condition: "Посети игру летом",                        img: "images/makakaaahahahhahahaponyaluda676t6.png", rank: "bronze", hidden: true,  trigger: "season:summer" },
+            { id: 53, name: "Осенний листопад", condition: "Посети игру осенью",                       img: "images/podsolnechnikmoiitbvoi383ud983f3.png", rank: "bronze", hidden: true,  trigger: "season:autumn" },
+            { id: 54, name: "Снежинка", condition: "Посети игру зимой",                        img: "images/krokusickaktusicy7w8w8w8wyw7.png", rank: "bronze", hidden: true,  trigger: "season:winter" },
+            { id: 55, name: "С Новым дропом!", condition: "Посети игру в Новый год",                  img: "images/cnovimdropikomtropicomtebyuaahah7h7h.png", rank: "bronze", hidden: true,  trigger: "holiday:newyear" },
+            { id: 56, name: "Международный женский спин", condition: "Посети игру 8 марта",                      img: "images/mezdunarodniyzenskispina7h9.png", rank: "bronze", hidden: true,  trigger: "holiday:mar8" },
+            { id: 57, name: "С днем защитника инвентаря!", condition: "Посети игру 23 февраля",                   img: "images/zachsitnicinventaryauraetotouuu8888.png", rank: "bronze", hidden: true,  trigger: "holiday:feb23" },
+            { id: 58, name: "Наш день", condition: "Посети игру 14 февраля",                   img: "images/nahdenistobouyraaaat555555.png", rank: "bronze", hidden: true,  trigger: "holiday:feb14" },
+            { id: 59, name: "Мир! Труд! Кейс!", condition: "Посети игру 1 мая",                        img: "images/mirtrudkeisftooooooooooo0r0r0r0w.png", rank: "bronze", hidden: true,  trigger: "holiday:may1" },
+            { id: 60, name: "Медаль за везение", condition: "Посети игру 9 мая",                        img: "images/medalfortherandomandlukcda7y72.png", rank: "bronze", hidden: true,  trigger: "holiday:may9" },
+            { id: 61, name: "С днем рождения, Котёночек!", condition: "Посети игру 27 мая",                       img: "images/sdnemrozdeniyakotenochek6f8f9f6ff1f2f3f4ff5.png", rank: "bronze", hidden: true,  trigger: "holiday:may27" },
+            { id: 62, name: "С днем рождения, Зайка!", condition: "Посети игру 1 ноября",                     img: "images/sdemrozdeniasolnishkdalilchnet111222333iloveuuu.png", rank: "bronze", hidden: true,  trigger: "holiday:nov1" },
+            { id: 63, name: "Ебливая Говнина", condition: "Посети игру 12 июня",                    img: "images/eblivayagovninaetoedinayarossuaf7f7.png", rank: "bronze", hidden: true,  trigger: "holiday:jun12" },
+            { id: 64, name: "Сладость или повтор?", condition: "Посети игру 31 октября", img: "images/zaglushka.png", rank: "bronze", hidden: true, trigger: "holiday:oct31" },
+            { id: 65, name: "Началось..", condition: "Выбей свой первый дубликат",                   img: "images/nachalosopyatblyaaaaaaaaaa678.png", rank: "none",   hidden: false, trigger: "duplicates:1" },
+            { id: 66, name: "Дежавю?", condition: "Выбей 100 дубликатов подряд",            img: "images/dezaviuuuuuuuuuuuuuu3u3u3u3u3u3u3u3ffh.png", rank: "none",   hidden: false, trigger: "dryStreak:100" },
+            { id: 67, name: "День сурка", condition: "Выбей 500 дубликатов подряд",  img: "images/denecheksurochkailisiochka7yf87h.png", rank: "none",   hidden: false, trigger: "dryStreak:500" },
+            { id: 68, name: "Заезженная пластинка", condition: "Выбей 1000 дубликатов подряд",                img: "images/zaezgenneyaplastinka8j2fj.png", rank: "none",   hidden: false, trigger: "dryStreak:1000" },
+            { id: 69, name: "Ожидаемый результат", condition: "Выбей 5000 дубликатов подряд", img: "images/ozidaemiyrezultatikflori7yr8unrq6gquh.png", rank: "bronze", hidden: false, trigger: "dryStreak:5000" },
+            { id: 70, name: "Повторение — мать учения", condition: "Выбей 10 000 дубликатов подряд", img: "images/povtoreniematuchenieuchenie6t6yg8.png", rank: "silver", hidden: false, trigger: "dryStreak:10000" },
+            { id: 71, name: "Стабильность — признак силы", condition: "Выбей 100 000 дубликатов подряд",        img: "images/stabilnostpriznaksilubolshouu8u8u8u8u8u.png", rank: "gold",   hidden: false, trigger: "dryStreak:100000" },
+            { id: 72, name: "Базовый минимум", condition: "Выбей по 1 предмету каждой редкости",           img: "images/bazoviiyminimumpravddauraaaaaaa77y7y79ihr36hbnnmkm.png", rank: "silver", hidden: false, trigger: "fullHouse" },
+            { id: 73, name: "Без тормозов", condition: "Соверши 100 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "none", hidden: false, trigger: "rollsInDay:100" },
+            { id: 74, name: "Максимальная мощность", condition: "Соверши 500 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "bronze", hidden: false, trigger: "rollsInDay:500" },
+            { id: 75, name: "На пике скорости", condition: "Соверши 1000 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "silver", hidden: false, trigger: "rollsInDay:1000" },
+            { id: 76, name: "Быстрее звука", condition: "Соверши 2000 вращений барабана за одни сутки", img: "images/zaglushka.png", rank: "gold", hidden: false, trigger: "rollsInDay:2000" },
+            { id: 77, name: "Первые повторы", condition: "Выбей свои первые 10 дубликатов",          img: "images/zaglushka.png", rank: "none",   hidden: false, trigger: "duplicates:10" },
+            { id: 78, name: "Теория вероятности: Зачет", condition: "Посети игру 1 сентября", img: "images/zaglushka.png", rank: "none", hidden: true, trigger: "holiday:sep1" },
+            { id: 79, name: "Зимой и летом..", condition: "Посети игру во все времена года", img: "images/zaglushka.png", rank: "none", hidden: true, trigger: "allSeasons" }
         ];
+
+        const ACHIEVEMENT_EMOJIS = {
+            1: "✨", 2: "💎", 3: "🔮", 4: "⚱️", 5: "👑", 6: "🖼️",
+            7: "🧵", 8: "🍀", 9: "🎯", 10: "🐋", 11: "☄️", 12: "🧧",
+            13: "🃏", 14: "🎀", 15: "🍹", 16: "⛏️", 17: "🔥", 18: "🎫",
+            19: "🏅", 20: "📈", 21: "🌈", 22: "🎰", 23: "🕊️", 24: "💰",
+            25: "🥉", 26: "🥈", 27: "🥇", 28: "🧺", 29: "🧭", 30: "🏆",
+            31: "👣", 32: "⚙️", 33: "🎲", 34: "🎱", 35: "🎡", 36: "💀",
+            37: "🕳️", 38: "🎓", 39: "🌟", 40: "🔁", 41: "♨️", 42: "🌀",
+            43: "🗓️", 44: "🚀", 45: "🎗️", 46: "🌗", 47: "♾️", 48: "💥",
+            49: "🛒", 50: "❤️", 51: "🌱", 52: "☀️", 53: "🍂", 54: "❄️",
+            55: "🎄", 56: "💐", 57: "⚔️", 58: "💕", 59: "🛠️", 60: "🎖️",
+            61: "🐱", 62: "🐰", 63: "🇷🇺", 64: "🎃", 65: "👁️‍🗨️", 66: "💫",
+            67: "🐿️", 68: "💿", 69: "📊", 70: "📚", 71: "🏔️", 72: "🧩",
+            73: "⚡", 74: "🔋", 75: "🏎️", 76: "💨", 77: "♻️", 78: "🧮", 79: "🌲"
+        };
+
         const ACHIEVEMENTS_BY_ID = {};
         ACHIEVEMENTS.forEach(a => ACHIEVEMENTS_BY_ID[a.id] = a);
 
@@ -1239,10 +1255,14 @@
             if (key === "volumeChange") return !!extendedStats._volumeChangedOnce;
             if (key === "itemClicks") { const limit = Number(arg); return Object.values(extendedStats.itemClicks || {}).some(c => c >= limit); }
             if (key === "season") { const now = new Date(), m = now.getMonth() + 1, d = now.getDate(); if (arg === "spring") return m >= 3 && m <= 5; if (arg === "summer") return m >= 6 && m <= 8; if (arg === "autumn") return (m === 9 && d >= 2) || m === 10 || m === 11; if (arg === "winter") return m === 12 || m === 1 || m === 2; return false; }
-            if (key === "holiday") { const now = new Date(), m = now.getMonth() + 1, d = now.getDate(); if (arg === "newyear") return (m === 12 && d === 31) || (m === 1 && d === 1); if (arg === "mar8") return m === 3 && d === 8; if (arg === "feb23") return m === 2 && d === 23; if (arg === "feb14") return m === 2 && d === 14; if (arg === "may1") return m === 5 && d === 1; if (arg === "may9") return m === 5 && d === 9; if (arg === "may27") return m === 5 && d === 27; if (arg === "nov1") return m === 11 && d === 1; if (arg === "jun12") return m === 6 && d === 12; return false; }
+            if (key === "holiday") { const now = new Date(), m = now.getMonth() + 1, d = now.getDate(); if (arg === "newyear") return (m === 12 && d === 31) || (m === 1 && d === 1); if (arg === "mar8") return m === 3 && d === 8; if (arg === "feb23") return m === 2 && d === 23; if (arg === "feb14") return m === 2 && d === 14; if (arg === "may1") return m === 5 && d === 1; if (arg === "may9") return m === 5 && d === 9; if (arg === "may27") return m === 5 && d === 27; if (arg === "nov1") return m === 11 && d === 1; if (arg === "jun12") return m === 6 && d === 12; if (arg === "oct31") return m === 10 && d === 31; if (arg === "sep1") return m === 9 && d === 1; return false; }
             if (key === "duplicates") return (extendedStats.totalDuplicates || 0) >= Number(arg);
             if (key === "fullHouse") return ['common','rare','superRare','epic','mythic','legendary'].every(r => ITEMS.some(i => i.rarityKey === r && hasItem(i.id)));
             if (key === "rollsInDay") return (extendedStats.maxRollsInDay || 0) >= Number(arg);
+            if (key === "allSeasons") {
+                const ach = extendedStats.achievements || {};
+                return !!(ach[51] && ach[52] && ach[53] && ach[54]);
+            }
             return false;
         }
         function getAchievementProgressText(ach) {
@@ -1260,13 +1280,16 @@
             if (key === "duplicates") return `Дубликатов всего: ${extendedStats.totalDuplicates || 0} / ${arg}`;
             if (key === "fullHouse") { const has = ['common','rare','superRare','epic','mythic','legendary'].filter(r => ITEMS.some(i => i.rarityKey === r && hasItem(i.id))).length; return `Редкостей собрано: ${has} / 6`; }
             if (key === "rollsInDay") return `Максимум за сутки: ${extendedStats.maxRollsInDay || 0} / ${arg}`;
+            if (key === "oct31") return "Секретное достижение";
+            if (key === "sep1") return "Секретное достижение";
+            if (key === "allSeasons") { const ach = extendedStats.achievements || {}; const cnt = [51,52,53,54].filter(id => ach[id]).length; return `Сезонов собрано: ${cnt} / 4`; }
             return "";
         }
         function getAchievementDateStr(iso) { const d = new Date(iso); const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"]; return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} года в ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
         function checkAchievements() { if (!extendedStats.achievements) extendedStats.achievements = {}; if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = []; let changed = false; for (const ach of ACHIEVEMENTS) { if (extendedStats.achievements[ach.id]) continue; if (isAchievementSatisfied(ach)) { extendedStats.achievements[ach.id] = { obtainedAt: new Date().toISOString() }; if (!extendedStats.unviewedAchievements.includes(ach.id)) extendedStats.unviewedAchievements.push(ach.id); changed = true; showAchievementToast(ach); } } if (changed) { saveAllDataToCloud(); renderAchievements(); } }
         const achievementToastQueue = []; let achievementToastRunning = false;
         function showAchievementToast(ach) { achievementToastQueue.push(ach); if (!achievementToastRunning) { achievementToastRunning = true; processAchievementToastQueue(); } }
-        function processAchievementToastQueue() { if (achievementToastQueue.length === 0) { achievementToastRunning = false; return; } const ach = achievementToastQueue.shift(); const layer = document.getElementById("achievementToastLayer"); if (!layer) { achievementToastRunning = false; return; } const toast = document.createElement("div"); toast.className = "ach-toast"; toast.innerHTML = `<img class="ach-toast-img" src="${ach.img}" alt=""><div class="ach-toast-text"><div class="ach-toast-label">Открыто достижение!</div><div class="ach-toast-name">${escapeHtml(ach.name)}</div></div>`; layer.appendChild(toast); if (!isMuted) { try { achievementAudio.currentTime = 0; achievementAudio.volume = currentVolume; achievementAudio.play().catch(() => {}); } catch (_) {} } setTimeout(() => { toast.classList.add("leaving"); setTimeout(() => { toast.remove(); processAchievementToastQueue(); }, 450); }, 10000); }
+        function processAchievementToastQueue() { if (achievementToastQueue.length === 0) { achievementToastRunning = false; return; } const ach = achievementToastQueue.shift(); const layer = document.getElementById("achievementToastLayer"); if (!layer) { achievementToastRunning = false; return; } const toast = document.createElement("div"); toast.className = "ach-toast"; const emoji = ACHIEVEMENT_EMOJIS[ach.id] || "🏆"; toast.innerHTML = `<div class="ach-toast-img" style="display:flex;align-items:center;justify-content:center;font-size:32px;">${emoji}</div><div class="ach-toast-text"><div class="ach-toast-label">Открыто достижение!</div><div class="ach-toast-name">${escapeHtml(ach.name)}</div></div>`; layer.appendChild(toast); if (!isMuted) { try { achievementAudio.currentTime = 0; achievementAudio.volume = currentVolume; achievementAudio.play().catch(() => {}); } catch (_) {} } setTimeout(() => { toast.classList.add("leaving"); setTimeout(() => { toast.remove(); processAchievementToastQueue(); }, 450); }, 10000); }
         function renderAchievements() {
             const container = document.getElementById("achievementsContainer"); if (!container) return;
             const obtained = [], unObtained = [];
@@ -1275,7 +1298,17 @@
             const unNormal = unObtained.filter(a => !a.hidden).sort((a, b) => a.id - b.id);
             const unHidden = unObtained.filter(a => a.hidden).sort((a, b) => a.id - b.id);
             const unOrdered = [...unNormal, ...unHidden];
-            function rowHtml(ach, isObtained, obtainedAt) { const imgWrapClass = isObtained ? `ach-img-wrap rank-${ach.rank}` : "ach-img-wrap"; const imgSrc = isObtained ? ach.img : "images/zaglushka.png"; const nameText = isObtained ? ach.name : "???"; const condText = isObtained ? ach.condition : (ach.hidden ? "???" : ach.condition); const dateHtml = isObtained ? `<div class="ach-date">Дата получения: ${getAchievementDateStr(obtainedAt)}</div>` : ""; return `<div class="ach-row ${isObtained ? "obtained" : "unobtained"}" data-ach-id="${ach.id}"><div class="${imgWrapClass}"><img class="ach-img" src="${imgSrc}" alt=""></div><div class="ach-text"><div class="ach-name">${escapeHtml(nameText)}</div><div class="ach-condition">${escapeHtml(condText)}</div>${dateHtml}</div></div>`; }
+            function rowHtml(ach, isObtained, obtainedAt) {
+                const imgWrapClass = "ach-img-wrap";
+                const emoji = ACHIEVEMENT_EMOJIS[ach.id] || "🏆";
+                const imgHtml = isObtained
+                    ? `<span class="ach-emoji">${emoji}</span>`
+                    : `<img class="ach-img" src="images/zaglushka.png" alt="">`;
+                const nameText = isObtained ? ach.name : "???";
+                const condText = isObtained ? ach.condition : (ach.hidden ? "???" : ach.condition);
+                const dateHtml = isObtained ? `<div class="ach-date">Дата получения: ${getAchievementDateStr(obtainedAt)}</div>` : "";
+                return `<div class="ach-row ${isObtained ? "obtained" : "unobtained"}" data-ach-id="${ach.id}"><div class="${imgWrapClass}">${imgHtml}</div><div class="ach-text"><div class="ach-name">${escapeHtml(nameText)}</div><div class="ach-condition">${escapeHtml(condText)}</div>${dateHtml}</div></div>`;
+            }
             const totalAch = ACHIEVEMENTS.length; let html = "";
             html += `<h2 class="ach-half-title">Полученные достижения (${obtained.length}/${totalAch})</h2>`;
             if (obtained.length === 0) html += `<div style="color:#8892b0;padding:10px 0;">Пока нет полученных достижений</div>`;
