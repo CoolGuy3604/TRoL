@@ -373,10 +373,10 @@
         .ach-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .ach-toast-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #00ff66; font-weight: bold; }
         .ach-toast-name { font-size: 1rem; font-weight: bold; color: #fff; word-break: break-word; }
-        #dailyLoginOverlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; background: rgba(5,7,15,0.88) !important; backdrop-filter: blur(12px) !important; z-index: 2000000 !important; display: none; justify-content: center !important; align-items: center !important; padding: 10px 16px !important; box-sizing: border-box !important; overflow: hidden !important; flex-direction: row; gap: 24px; }
+        #dailyLoginOverlay { position: fixed !important; top: 0 !important; left: 0 !important; width: 100% !important; height: 100% !important; background: rgba(5,7,15,0.88) !important; backdrop-filter: blur(12px) !important; z-index: 2000000 !important; display: none; justify-content: space-evenly !important; align-items: center !important; padding: 10px 16px !important; box-sizing: border-box !important; overflow: hidden !important; flex-direction: row; gap: 0 !important; }
         #dailyLoginOverlay.show { display: flex !important; }
-        .plates-col { display: flex; flex-direction: column; justify-content: center; gap: 24px; height: auto; box-sizing: border-box; padding: 0; }
-        .daily-login-card { background: #0d1326; border-radius: 24px; padding: 20px 24px 24px 24px; max-width: 900px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6); animation: finalPop 0.3s ease-out; border: 2px solid rgba(0,255,102,0.25); box-sizing: border-box; position: relative; margin: 0 auto; }
+        .plates-col { display: flex; flex-direction: column; justify-content: center; gap: 24px; height: auto; box-sizing: border-box; padding: 0; flex-shrink: 1; min-width: 0; }
+        .daily-login-card { background: #0d1326; border-radius: 24px; padding: 20px 24px 24px 24px; max-width: 900px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,0.6); animation: finalPop 0.3s ease-out; border: 2px solid rgba(0,255,102,0.25); box-sizing: border-box; position: relative; margin: 0 !important; flex-shrink: 0; }
         .daily-login-title { text-align: center; font-size: 2rem; font-weight: 900; color: #00ff66; text-shadow: 0 0 20px rgba(0,255,102,0.5); letter-spacing: 4px; margin: 0 0 10px 0; text-transform: uppercase; }
         .daily-login-subtitle { text-align: center; font-size: 1rem; color: #b5bed9; margin: 0 auto 22px auto; max-width: 760px; line-height: 1.45; }
         .daily-login-days-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; margin-bottom: 20px; }
@@ -390,8 +390,8 @@
         .daily-day-img-wrap.current.day-2 { --day-color: #ff1414; }
         .daily-day-img-wrap.current.day-3 { --day-color: #ff8c00; }
         .daily-day-img-wrap.current.day-4 { --day-color: #ffc800; }
-        .daily-day-img-wrap.current.day-5 { --day-color: #00ff66; }
-        .daily-day-img-wrap.current.day-6 { --day-color: #00e5ff; }
+        .daily-day-img-wrap.current.day-5 { --day-color: #00bc2d; }
+        .daily-day-img-wrap.current.day-6 { --day-color: #4fdadf; }
         .daily-day-img-wrap.current.day-7 { --day-color: #184cff; }
         .daily-day-img-wrap.current.day-8 { --day-color: #8e18ff; }
         .daily-day-check { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 88px; line-height: 1; color: #00ff66; text-shadow: 0 0 25px rgba(0,255,102,0.9), 0 4px 10px rgba(0,0,0,0.8); display: none; pointer-events: none; user-select: none; }
@@ -400,12 +400,12 @@
         .daily-day-cell.future .daily-day-label { color: #8892b0; }
         .daily-day-cell.future .daily-day-img { filter: grayscale(1) opacity(0.4); }
         .daily-day-mult { font-size: 1.4rem; font-weight: 900; letter-spacing: 1px; line-height: 1.05; margin-top: 12px; text-align: center; min-height: 2.8rem; display: flex; align-items: flex-start; justify-content: center; word-break: break-word; }
-        .daily-day-mult.day-1 { color: #ffffff; font-size: 1rem; letter-spacing: 0px; line-height: 1.15; padding: 0 6px; }
+        .daily-day-mult.day-1 { color: #ffffff; font-size: 0.85rem; letter-spacing: 0px; line-height: 1.15; padding: 0 2px; }
         .daily-day-mult.day-2 { color: #ff1414; }
         .daily-day-mult.day-3 { color: #ff8c00; }
         .daily-day-mult.day-4 { color: #ffc800; }
-        .daily-day-mult.day-5 { color: #00ff66; }
-        .daily-day-mult.day-6 { color: #00e5ff; }
+        .daily-day-mult.day-5 { color: #00bc2d; }
+        .daily-day-mult.day-6 { color: #4fdadf; }
         .daily-day-mult.day-7 { color: #184cff; }
         .daily-day-mult.day-8 { color: #8e18ff; }
         .daily-login-ok-btn { background: radial-gradient(circle at 30% 10%, #00ff66, #00cc44); border: none; font-size: 1.3rem; font-weight: bold; padding: 10px 44px; border-radius: 80px; color: #1e1e2a; cursor: pointer; font-family: monospace; letter-spacing: 3px; box-shadow: 0 6px 0 #009933; transition: all 0.2s ease; display: block; margin: 0 auto; }
@@ -424,7 +424,7 @@
             flex-direction: column;
             justify-content: flex-start;
             gap: 10px;
-            width: clamp(220px, 22vw, 360px);
+            width: clamp(180px, 22vw, 360px);
             height: auto;
             box-sizing: border-box;
         }
@@ -466,8 +466,8 @@
         .daily-multiplier-value.day-2 { color: #ff1414; }
         .daily-multiplier-value.day-3 { color: #ff8c00; }
         .daily-multiplier-value.day-4 { color: #ffc800; }
-        .daily-multiplier-value.day-5 { color: #00ff66; }
-        .daily-multiplier-value.day-6 { color: #00e5ff; }
+        .daily-multiplier-value.day-5 { color: #00bc2d; }
+        .daily-multiplier-value.day-6 { color: #4fdadf; }
         .daily-multiplier-value.day-7 { color: #184cff; }
         .daily-multiplier-value.day-8 { color: #8e18ff; }
         #dailyMultiplierTooltip {
@@ -1348,7 +1348,7 @@
                 const cell = document.createElement("div");
                 cell.className = "daily-day-cell" + (future ? " future" : "");
                 const dayColorClass = day >= 8 ? "day-8" : `day-${day}`;
-                const dayLabel = day >= 8 ? "8 день и более" : `${day} день`;
+                const dayLabel = day >= 8 ? "День 8 и более" : `День ${day}`;
                 cell.innerHTML = `<div class="daily-day-img-wrap ${obtained ? "obtained" : ""} ${isCurrent ? "current " + dayColorClass : ""}"><img class="daily-day-img" src="${day}denvhoda.png" alt="День ${day}" onerror="this.style.visibility='hidden'"><div class="daily-day-check">✔️</div></div><div class="daily-day-label">${dayLabel}</div><div class="daily-day-mult ${dayColorClass}">${multText(day)}</div>`;
                 if (day <= 4) row1.appendChild(cell); else row2.appendChild(cell);
             }
@@ -1387,7 +1387,7 @@
                     html = `<div>На сегодняшний день все предметы из игры выпадают тебе по стандартному шансу выпадения</div>`;
                 } else {
                     const dayClass = streak >= 8 ? "day-8" : `day-${streak}`;
-                    const colorMap = { 'day-1': '#ffffff', 'day-2': '#ff1414', 'day-3': '#ff8c00', 'day-4': '#ffc800', 'day-5': '#00ff66', 'day-6': '#00e5ff', 'day-7': '#184cff', 'day-8': '#8e18ff' };
+                    const colorMap = { 'day-1': '#ffffff', 'day-2': '#ff1414', 'day-3': '#ff8c00', 'day-4': '#ffc800', 'day-5': '#00bc2d', 'day-6': '#4fdadf', 'day-7': '#184cff', 'day-8': '#8e18ff' };
                     const color = colorMap[dayClass] || '#ffffff';
                     const suffix = streak >= 8 ? " день подряд и более" : " день подряд";
                     html = `<div>Это твой текущий множитель шанса выпадения предметов на сегодня <span class="tt-day" style="color:${color};">(${streak}${suffix})</span></div>`;
