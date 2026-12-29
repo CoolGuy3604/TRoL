@@ -353,7 +353,7 @@
         .ach-row:hover { background: rgba(255,255,255,0.02); }
         .ach-img-wrap { position: relative; width: 100px; height: 100px; flex-shrink: 0; border-radius: 16px; overflow: hidden; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; }
         .ach-img { width: 100px; height: 100px; object-fit: cover; display: block; }
-        .ach-emoji { font-size: 64px; line-height: 0; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+        .ach-emoji { font-size: 64px; line-height: 1; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; transform: translateY(-1px); }
         .ach-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
         .ach-name { font-size: 1.2rem; font-weight: bold; color: #fff; }
         .ach-condition { font-size: 0.95rem; color: #b5bed9; line-height: 1.4; word-break: break-word; }
@@ -361,12 +361,13 @@
         .ach-row.unobtained .ach-name { color: #8892b0; }
         .ach-row.unobtained .ach-condition { color: #667090; }
         .ach-row.unobtained .ach-img { filter: grayscale(1) opacity(0.55); }
+        .ach-row.unobtained .ach-emoji { filter: grayscale(1) opacity(0.55); }
         #achievementToastLayer { position: fixed !important; right: 20px !important; bottom: 20px !important; z-index: 1000000 !important; display: flex !important; flex-direction: column !important; gap: 12px !important; pointer-events: none !important; }
         .ach-toast { display: flex; align-items: center; gap: 14px; background: linear-gradient(135deg, #1b2233, #0d1326); border: 1px solid rgba(0,255,102,0.35); border-radius: 16px; padding: 14px 18px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); min-width: 320px; max-width: 400px; transform: translateX(120%); opacity: 0; animation: achToastIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; pointer-events: auto; }
         .ach-toast.leaving { animation: achToastOut 0.4s cubic-bezier(0.5, 0, 0.75, 0) forwards !important; }
         @keyframes achToastIn { to { transform: translateX(0); opacity: 1; } }
         @keyframes achToastOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(120%); opacity: 0; } }
-        .ach-toast-img { width: 69px; height: 69px; border-radius: 16px; background: rgba(0,0,0,0.4); flex-shrink: 0; display: flex; align-items: center; justify-content: center; line-height: 0; font-size: 40px; }
+        .ach-toast-img { width: 69px; height: 69px; border-radius: 16px; background: rgba(0,0,0,0.4); flex-shrink: 0; display: flex; align-items: center; justify-content: center; line-height: 1; font-size: 40px; transform: translateY(-1px); }
         .ach-toast-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .ach-toast-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: #00ff66; font-weight: bold; }
         .ach-toast-name { font-size: 1rem; font-weight: bold; color: #fff; word-break: break-word; }
@@ -682,6 +683,13 @@
 
         window.__tabsLocked = false;
 
+        const OTHER_SOUNDS_VOLUME = 0.5;
+        let currentUserUid = null;
+        let isDataLoaded = false;
+        let isMuted = false;
+        let currentVolume = 0.5;
+        let activeDropAudio = null;
+
         const PRELOAD_IMAGES = [
             'images/favik.png', 'images/sifon.png', 'images/schastlivivmeste.png', 'images/zaglushka.png',
             '1denvhoda.png', '2denvhoda.png', '3denvhoda.png', '4denvhoda.png',
@@ -733,12 +741,6 @@
         window.__resourcesLoaded = false;
         preloadAllResources();
 
-        let currentUserUid = null;
-        let isDataLoaded = false;
-        let isMuted = false;
-        let currentVolume = 0.5;
-        let activeDropAudio = null;
-
         function createPreloadedAudio(src) {
             const audio = new Audio(src);
             audio.preload = "auto";
@@ -782,6 +784,7 @@
             ...BALLOON_POP_SOUNDS, ...Object.values(RARITY_SOUNDS), ...DUPLICATE_SOUNDS,
             ...Object.values(TAB_SOUNDS), ...Object.values(RANK_UP_SOUNDS)
         ];
+        const ALL_OTHER_SOUNDS = ALL_APP_SOUNDS.filter(a => a !== clickAudio);
 
         function warmUpAndCacheSounds() {
             console.log("🎵 Запуск фонового кэширования аудио-движка...");
@@ -789,14 +792,18 @@
                 audio.volume = 0;
                 const playPromise = audio.play();
                 if (playPromise !== undefined) {
-                    playPromise.then(() => { audio.pause(); audio.currentTime = 0; audio.volume = currentVolume; })
-                        .catch(() => { audio.volume = currentVolume; });
+                    playPromise.then(() => { audio.pause(); audio.currentTime = 0; applyVolumes(); })
+                        .catch(() => { applyVolumes(); });
                 }
             });
             console.log("🟢 Все звуки успешно закэшированы в памяти. Сетевые лаги устранены!");
         }
-        function syncAllVolumes() { ALL_APP_SOUNDS.forEach(audio => { audio.volume = currentVolume; }); }
-        syncAllVolumes();
+        function applyVolumes() {
+            clickAudio.volume = isMuted ? 0 : currentVolume;
+            ALL_OTHER_SOUNDS.forEach(audio => { audio.volume = OTHER_SOUNDS_VOLUME; });
+        }
+        function syncAllVolumes() { applyVolumes(); }
+        applyVolumes();
 
         const RARITIES = {
             common: { name: "Обычный", color: "#dee3f2", totalChance: 95.234 },
@@ -930,6 +937,8 @@
 
         const ACHIEVEMENTS_BY_ID = {};
         ACHIEVEMENTS.forEach(a => ACHIEVEMENTS_BY_ID[a.id] = a);
+
+        const SEASON_ACHIEVEMENT_IDS = [51, 52, 53, 54];
 
         const itemsCountByRarity = {};
         for (const item of ITEMS) itemsCountByRarity[item.rarityKey] = (itemsCountByRarity[item.rarityKey] || 0) + 1;
@@ -1228,7 +1237,7 @@
         function popBalloon(balloon) {
             if (balloon.popped) return; balloon.popped = true;
             if (!extendedStats._balloonPoppedOnce) { extendedStats._balloonPoppedOnce = true; saveExtendedStats(); checkAchievements(); }
-            if (!isMuted && BALLOON_POP_SOUNDS.length > 0) { const s = BALLOON_POP_SOUNDS[Math.floor(Math.random() * BALLOON_POP_SOUNDS.length)]; try { s.currentTime = 0; s.volume = currentVolume; s.play().catch(() => {}); } catch (_) {} }
+            if (!isMuted && BALLOON_POP_SOUNDS.length > 0) { const s = BALLOON_POP_SOUNDS[Math.floor(Math.random() * BALLOON_POP_SOUNDS.length)]; try { s.currentTime = 0; s.volume = OTHER_SOUNDS_VOLUME; s.play().catch(() => {}); } catch (_) {} }
             const cx = balloon.x + BALLOON_W / 2, cy = balloon.y + BALLOON_H / 2;
             if (balloon.el && balloon.el.parentNode) balloon.el.parentNode.removeChild(balloon.el);
             const idx = BALLOONS.indexOf(balloon); if (idx >= 0) BALLOONS.splice(idx, 1);
@@ -1311,10 +1320,10 @@
             return "";
         }
         function getAchievementDateStr(iso) { const d = new Date(iso); const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"]; return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} года в ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-        function checkAchievements() { if (!extendedStats.achievements) extendedStats.achievements = {}; if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = []; let changed = false; for (const ach of ACHIEVEMENTS) { if (extendedStats.achievements[ach.id]) continue; if (isAchievementSatisfied(ach)) { extendedStats.achievements[ach.id] = { obtainedAt: new Date().toISOString() }; if (!extendedStats.unviewedAchievements.includes(ach.id)) extendedStats.unviewedAchievements.push(ach.id); changed = true; showAchievementToast(ach); } } if (changed) { saveAllDataToCloud(); renderAchievements(); } }
+        function checkAchievements() { if (!extendedStats.achievements) extendedStats.achievements = {}; if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = []; let changed = false; for (const ach of ACHIEVEMENTS) { if (extendedStats.achievements[ach.id]) continue; if (SEASON_ACHIEVEMENT_IDS.includes(ach.id) && dailyLoginPending) continue; if (isAchievementSatisfied(ach)) { extendedStats.achievements[ach.id] = { obtainedAt: new Date().toISOString() }; if (!extendedStats.unviewedAchievements.includes(ach.id)) extendedStats.unviewedAchievements.push(ach.id); changed = true; showAchievementToast(ach); } } if (changed) { saveAllDataToCloud(); renderAchievements(); } }
         const achievementToastQueue = []; let achievementToastRunning = false;
         function showAchievementToast(ach) { achievementToastQueue.push(ach); if (!achievementToastRunning) { achievementToastRunning = true; processAchievementToastQueue(); } }
-        function processAchievementToastQueue() { if (achievementToastQueue.length === 0) { achievementToastRunning = false; return; } const ach = achievementToastQueue.shift(); const layer = document.getElementById("achievementToastLayer"); if (!layer) { achievementToastRunning = false; return; } const toast = document.createElement("div"); toast.className = "ach-toast"; const emoji = ACHIEVEMENT_EMOJIS[ach.id] || "🏆"; toast.innerHTML = `<div class="ach-toast-img">${emoji}</div><div class="ach-toast-text"><div class="ach-toast-label">Открыто достижение!</div><div class="ach-toast-name">${escapeHtml(ach.name)}</div></div>`; layer.appendChild(toast); if (!isMuted) { try { achievementAudio.currentTime = 0; achievementAudio.volume = currentVolume; achievementAudio.play().catch(() => {}); } catch (_) {} } setTimeout(() => { toast.classList.add("leaving"); setTimeout(() => { toast.remove(); processAchievementToastQueue(); }, 450); }, 10000); }
+        function processAchievementToastQueue() { if (achievementToastQueue.length === 0) { achievementToastRunning = false; return; } const ach = achievementToastQueue.shift(); const layer = document.getElementById("achievementToastLayer"); if (!layer) { achievementToastRunning = false; return; } const toast = document.createElement("div"); toast.className = "ach-toast"; const emoji = ACHIEVEMENT_EMOJIS[ach.id] || "🏆"; toast.innerHTML = `<div class="ach-toast-img">${emoji}</div><div class="ach-toast-text"><div class="ach-toast-label">Открыто достижение!</div><div class="ach-toast-name">${escapeHtml(ach.name)}</div></div>`; layer.appendChild(toast); if (!isMuted) { try { achievementAudio.currentTime = 0; achievementAudio.volume = OTHER_SOUNDS_VOLUME; achievementAudio.play().catch(() => {}); } catch (_) {} } setTimeout(() => { toast.classList.add("leaving"); setTimeout(() => { toast.remove(); processAchievementToastQueue(); }, 450); }, 10000); }
         function renderAchievements() {
             const container = document.getElementById("achievementsContainer"); if (!container) return;
             const obtained = [], unObtained = [];
@@ -1328,8 +1337,10 @@
                 const emoji = ACHIEVEMENT_EMOJIS[ach.id] || "🏆";
                 const imgHtml = isObtained
                     ? `<span class="ach-emoji">${emoji}</span>`
-                    : `<img class="ach-img" src="images/zaglushka.png" alt="">`;
-                const nameText = isObtained ? ach.name : "???";
+                    : (ach.hidden
+                        ? `<img class="ach-img" src="images/zaglushka.png" alt="">`
+                        : `<span class="ach-emoji">${emoji}</span>`);
+                const nameText = isObtained ? ach.name : (ach.hidden ? "???" : ach.name);
                 const condText = isObtained ? ach.condition : (ach.hidden ? "???" : ach.condition);
                 const dateHtml = isObtained ? `<div class="ach-date">Дата получения: ${getAchievementDateStr(obtainedAt)}</div>` : "";
                 return `<div class="ach-row ${isObtained ? "obtained" : "unobtained"}" data-ach-id="${ach.id}"><div class="${imgWrapClass}">${imgHtml}</div><div class="ach-text"><div class="ach-name">${escapeHtml(nameText)}</div><div class="ach-condition">${escapeHtml(condText)}</div>${dateHtml}</div></div>`;
@@ -1419,7 +1430,7 @@
             dailyLoginPending = false;
             saveExtendedStats();
         }
-        function closeDailyLoginWindow() { const overlay = document.getElementById("dailyLoginOverlay"); if (overlay) overlay.classList.remove("show"); }
+        function closeDailyLoginWindow() { const overlay = document.getElementById("dailyLoginOverlay"); if (overlay) overlay.classList.remove("show"); checkAchievements(); }
 
         function updateDailyMultiplierPlate() {
             const val = document.getElementById("dailyMultiplierValue");
@@ -1535,7 +1546,7 @@
                     if (activeEl) { const rect = activeEl.getBoundingClientRect(); const portalEl = document.createElement("div"); portalEl.className = "rank-up-medal-active"; portalEl.textContent = activeEl.textContent; portalEl.style.setProperty("--rarity-color", upgradedRank.color); portalEl.style.position = "fixed"; portalEl.style.left = rect.left + "px"; portalEl.style.top = rect.top + "px"; portalEl.style.right = "auto"; portalEl.style.bottom = "auto"; portalEl.style.width = rect.width + "px"; portalEl.style.height = rect.height + "px"; portalEl.style.margin = "0"; portalEl.style.zIndex = "999999"; portalEl.style.setProperty("animation", "medalBreathCase 3.5s ease-in-out infinite", "important"); document.body.appendChild(portalEl); activeMedalPortalEl = portalEl; activeEl.style.display = "none"; }
                     medalSettleTimeoutId = null;
                     fireRankHeartConfetti(upgradedRank.color);
-                    if (!isMuted) { try { hlopushkaAudio.currentTime = 0; hlopushkaAudio.volume = currentVolume; hlopushkaAudio.play().catch(() => {}); } catch (_) {} }
+                    if (!isMuted) { try { hlopushkaAudio.currentTime = 0; hlopushkaAudio.volume = OTHER_SOUNDS_VOLUME; hlopushkaAudio.play().catch(() => {}); } catch (_) {} }
                 }, 550);
                 if (screenImpactTimeoutId) clearTimeout(screenImpactTimeoutId);
                 if (screenImpactCleanupTimeoutId) clearTimeout(screenImpactCleanupTimeoutId);
@@ -1558,7 +1569,7 @@
                 }, 550);
             }
             if (isNew) addEternalGlow(item);
-            if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) { const rarityColorForNew = getRarityByKey(item.rarityKey).color; fireRankHeartConfetti(rarityColorForNew); if (!isMuted) { try { hlopushkaAudio.currentTime = 0; hlopushkaAudio.volume = currentVolume; hlopushkaAudio.play().catch(() => {}); } catch (_) {} } }
+            if (isNew && (item.rarityKey === 'mythic' || item.rarityKey === 'legendary')) { const rarityColorForNew = getRarityByKey(item.rarityKey).color; fireRankHeartConfetti(rarityColorForNew); if (!isMuted) { try { hlopushkaAudio.currentTime = 0; hlopushkaAudio.volume = OTHER_SOUNDS_VOLUME; hlopushkaAudio.play().catch(() => {}); } catch (_) {} } }
             let shouldSpawnBalloons = false, balloonColor = null;
             if (!isNew && upgradedRank) { shouldSpawnBalloons = true; balloonColor = upgradedRank.color; }
             if (shouldSpawnBalloons && balloonColor) { if (balloonSpawnTimeoutId) clearTimeout(balloonSpawnTimeoutId); balloonSpawnTimeoutId = setTimeout(() => { spawnBalloons(balloonColor); balloonSpawnTimeoutId = null; }, 1000); }
@@ -1679,7 +1690,7 @@
                 if (isNew) activeDropAudio = RARITY_SOUNDS[won.rarityKey] || RARITY_SOUNDS.common;
                 else if (rankUpgraded && RANK_UP_SOUNDS[newRank.key]) activeDropAudio = RANK_UP_SOUNDS[newRank.key];
                 else activeDropAudio = DUPLICATE_SOUNDS[Math.floor(Math.random() * DUPLICATE_SOUNDS.length)];
-                if (activeDropAudio) { activeDropAudio.currentTime = 0; activeDropAudio.play().catch(() => {}); activeDropAudio.onended = () => { activeDropAudio = null; }; setTimeout(() => { activeDropAudio = null; }, 5000); }
+                if (activeDropAudio) { activeDropAudio.currentTime = 0; activeDropAudio.volume = OTHER_SOUNDS_VOLUME; activeDropAudio.play().catch(() => {}); activeDropAudio.onended = () => { activeDropAudio = null; }; setTimeout(() => { activeDropAudio = null; }, 5000); }
             }
             showResult(won, isNew, rankUpgraded ? newRank : null);
             const wasNew = addItem(won);
@@ -1709,7 +1720,7 @@
                     if (window.__tabsLocked) return;
                     let id = btn.getAttribute("data-tab");
                     const isTabAlreadyActive = btn.classList.contains("active");
-                    if (!isTabAlreadyActive && !isSpinning) { if (!isMuted && TAB_SOUNDS[id]) { TAB_SOUNDS[id].currentTime = 0; TAB_SOUNDS[id].play().catch(() => {}); } }
+                    if (!isTabAlreadyActive && !isSpinning) { if (!isMuted && TAB_SOUNDS[id]) { TAB_SOUNDS[id].currentTime = 0; TAB_SOUNDS[id].volume = OTHER_SOUNDS_VOLUME; TAB_SOUNDS[id].play().catch(() => {}); } }
                     btns.forEach(b => b.classList.remove("active")); btn.classList.add("active");
                     document.getElementById("caseTab").classList.remove("active"); document.getElementById("inventoryTab").classList.remove("active"); document.getElementById("collectionTab").classList.remove("active"); document.getElementById("statsTab").classList.remove("active"); document.getElementById("achievementsTab").classList.remove("active");
                     document.getElementById(id + "Tab").classList.add("active");
@@ -1824,8 +1835,8 @@
 
         function initAudioControls() {
             const muteBtn = document.getElementById('muteBtn'); const volumeSlider = document.getElementById('volumeSlider');
-            volumeSlider.addEventListener('input', (e) => { currentVolume = parseFloat(e.target.value); syncAllVolumes(); if (!extendedStats._volumeChangedOnce) { extendedStats._volumeChangedOnce = true; saveExtendedStats(); checkAchievements(); } });
-            muteBtn.addEventListener('click', () => { isMuted = !isMuted; muteBtn.textContent = isMuted ? '🔇' : '🔊'; if (!extendedStats._volumeChangedOnce) { extendedStats._volumeChangedOnce = true; saveExtendedStats(); checkAchievements(); } });
+            volumeSlider.addEventListener('input', (e) => { currentVolume = parseFloat(e.target.value); applyVolumes(); if (!extendedStats._volumeChangedOnce) { extendedStats._volumeChangedOnce = true; saveExtendedStats(); checkAchievements(); } });
+            muteBtn.addEventListener('click', () => { isMuted = !isMuted; muteBtn.textContent = isMuted ? '🔇' : '🔊'; applyVolumes(); if (!extendedStats._volumeChangedOnce) { extendedStats._volumeChangedOnce = true; saveExtendedStats(); checkAchievements(); } });
         }
 
         async function testOpenCaseWithRarity(rarityKey) {
@@ -1857,7 +1868,7 @@
                 if (isNew) activeDropAudio = RARITY_SOUNDS[won.rarityKey] || RARITY_SOUNDS.common;
                 else if (rankUpgraded && RANK_UP_SOUNDS[newRank.key]) activeDropAudio = RANK_UP_SOUNDS[newRank.key];
                 else activeDropAudio = DUPLICATE_SOUNDS[Math.floor(Math.random() * DUPLICATE_SOUNDS.length)];
-                if (activeDropAudio) { activeDropAudio.currentTime = 0; activeDropAudio.play().catch(() => {}); activeDropAudio.onended = () => { activeDropAudio = null; }; setTimeout(() => { activeDropAudio = null; }, 5000); }
+                if (activeDropAudio) { activeDropAudio.currentTime = 0; activeDropAudio.volume = OTHER_SOUNDS_VOLUME; activeDropAudio.play().catch(() => {}); activeDropAudio.onended = () => { activeDropAudio = null; }; setTimeout(() => { activeDropAudio = null; }, 5000); }
             }
             showResult(won, isNew, rankUpgraded ? newRank : null);
             const wasNew = addItem(won);
