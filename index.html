@@ -659,7 +659,7 @@
                 <div class="plate-text">Множитель шанса действует ровно 24 часа с момента входа в игру</div>
             </div>
             <div class="daily-login-plate plate-br">
-                <div class="plate-text">С каждым днем серии входов — твой множитель растет, тем самым увеличивая вероятность выпадения ВСЕХ предметов в игре, а на 7-й день он достигает своего максимума, что увеличивает шанс на выпадения предметов почти в 2 раза! <span class="red-warn">Но если ты пропустишь хотя бы 1 день — твой множитель полностью обнулится до следующей серии входов</span></div>
+                <div class="plate-text">С каждым днем серии входов — твой множитель растет, тем самым увеличивая вероятность выпадения ВСЕХ предметов в игре, а на 8-й день он достигает своего максимума, что увеличивает шанс на выпадения предметов почти в 2 раза! <span class="red-warn">Но если ты пропустишь хотя бы 1 день — твой множитель полностью обнулится до следующей серии входов</span></div>
             </div>
         </div>
     </div>
@@ -695,6 +695,7 @@
             '1denvhoda.png', '2denvhoda.png', '3denvhoda.png', '4denvhoda.png',
             '5denvhoda.png', '6denvhoda.png', '7denvhoda.png', '8denvhoda.png'
         ];
+
         const PRELOAD_AUDIO = [
             'dostizenie.mp3', 'click.mp3', 'hlopushka.mp3', 'achivki.mp3',
             'keis.mp3', 'inventar.mp3', 'kollekcia.mp3', 'statistika.mp3',
@@ -779,12 +780,15 @@
             silver: createPreloadedAudio('povisheniedoserebra.mp3'),
             gold: createPreloadedAudio('povisheniedozolota.mp3')
         };
+        const CLICK_POOL = Array.from({ length: 10 }, () => createPreloadedAudio('click.mp3'));
+        let clickPoolIndex = 0;
         const ALL_APP_SOUNDS = [
             achievementAudio, clickAudio, hlopushkaAudio,
             ...BALLOON_POP_SOUNDS, ...Object.values(RARITY_SOUNDS), ...DUPLICATE_SOUNDS,
-            ...Object.values(TAB_SOUNDS), ...Object.values(RANK_UP_SOUNDS)
+            ...Object.values(TAB_SOUNDS), ...Object.values(RANK_UP_SOUNDS),
+            ...CLICK_POOL
         ];
-        const ALL_OTHER_SOUNDS = ALL_APP_SOUNDS.filter(a => a !== clickAudio);
+        const ALL_OTHER_SOUNDS = ALL_APP_SOUNDS.filter(a => a !== clickAudio && !CLICK_POOL.includes(a));
 
         function warmUpAndCacheSounds() {
             console.log("🎵 Запуск фонового кэширования аудио-движка...");
@@ -1276,6 +1280,7 @@
         function getLocalDateKey(d = new Date()) { const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, "0"), day = String(d.getDate()).padStart(2, "0"); return `${y}-${m}-${day}`; }
         function updateVisitStreak() { const today = getLocalDateKey(); const last = extendedStats.lastVisitDate || ""; if (last === today) return; if (last) { const [ly, lm, ld] = last.split("-").map(Number); const lastDate = new Date(ly, lm - 1, ld); const now = new Date(); const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate()); const diffDays = Math.round((todayDate - lastDate) / 86400000); if (diffDays === 1) extendedStats.visitStreak = (extendedStats.visitStreak || 0) + 1; else extendedStats.visitStreak = 1; } else extendedStats.visitStreak = 1; extendedStats.lastVisitDate = today; saveExtendedStats(); }
         function countCollectedByRarity(rarityKey) { const total = ITEMS.filter(i => i.rarityKey === rarityKey).length; const got = ITEMS.filter(i => i.rarityKey === rarityKey && hasItem(i.id)).length; return { total, got }; }
+        function isDateBasedAchievement(ach) { const trig = ach.trigger || ""; return trig.startsWith("season:") || trig.startsWith("holiday:"); }
         function isAchievementSatisfied(ach) {
             const trig = ach.trigger || ""; const [key, arg] = trig.split(":");
             if (key === "firstRarity") return ITEMS.some(i => i.rarityKey === arg && hasItem(i.id));
@@ -1320,7 +1325,27 @@
             return "";
         }
         function getAchievementDateStr(iso) { const d = new Date(iso); const months = ["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"]; return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()} года в ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`; }
-        function checkAchievements() { if (!extendedStats.achievements) extendedStats.achievements = {}; if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = []; let changed = false; for (const ach of ACHIEVEMENTS) { if (extendedStats.achievements[ach.id]) continue; if (SEASON_ACHIEVEMENT_IDS.includes(ach.id) && dailyLoginPending) continue; if (isAchievementSatisfied(ach)) { extendedStats.achievements[ach.id] = { obtainedAt: new Date().toISOString() }; if (!extendedStats.unviewedAchievements.includes(ach.id)) extendedStats.unviewedAchievements.push(ach.id); changed = true; showAchievementToast(ach); } } if (changed) { saveAllDataToCloud(); renderAchievements(); } }
+        function checkAchievements(options = {}) {
+            const onlyDateBased = options && options.onlyDateBased === true;
+            const skipDateBased = options && options.skipDateBased === true;
+            if (!extendedStats.achievements) extendedStats.achievements = {};
+            if (!Array.isArray(extendedStats.unviewedAchievements)) extendedStats.unviewedAchievements = [];
+            let changed = false;
+            for (const ach of ACHIEVEMENTS) {
+                if (extendedStats.achievements[ach.id]) continue;
+                const dateBased = isDateBasedAchievement(ach);
+                if (onlyDateBased && !dateBased) continue;
+                if (skipDateBased && dateBased) continue;
+                if (SEASON_ACHIEVEMENT_IDS.includes(ach.id) && dailyLoginPending) continue;
+                if (isAchievementSatisfied(ach)) {
+                    extendedStats.achievements[ach.id] = { obtainedAt: new Date().toISOString() };
+                    if (!extendedStats.unviewedAchievements.includes(ach.id)) extendedStats.unviewedAchievements.push(ach.id);
+                    changed = true;
+                    showAchievementToast(ach);
+                }
+            }
+            if (changed) { saveAllDataToCloud(); renderAchievements(); }
+        }
         const achievementToastQueue = []; let achievementToastRunning = false;
         function showAchievementToast(ach) { achievementToastQueue.push(ach); if (!achievementToastRunning) { achievementToastRunning = true; processAchievementToastQueue(); } }
         function processAchievementToastQueue() { if (achievementToastQueue.length === 0) { achievementToastRunning = false; return; } const ach = achievementToastQueue.shift(); const layer = document.getElementById("achievementToastLayer"); if (!layer) { achievementToastRunning = false; return; } const toast = document.createElement("div"); toast.className = "ach-toast"; const emoji = ACHIEVEMENT_EMOJIS[ach.id] || "🏆"; toast.innerHTML = `<div class="ach-toast-img">${emoji}</div><div class="ach-toast-text"><div class="ach-toast-label">Открыто достижение!</div><div class="ach-toast-name">${escapeHtml(ach.name)}</div></div>`; layer.appendChild(toast); if (!isMuted) { try { achievementAudio.currentTime = 0; achievementAudio.volume = OTHER_SOUNDS_VOLUME; achievementAudio.play().catch(() => {}); } catch (_) {} } setTimeout(() => { toast.classList.add("leaving"); setTimeout(() => { toast.remove(); processAchievementToastQueue(); }, 450); }, 10000); }
@@ -1346,7 +1371,7 @@
                 return `<div class="ach-row ${isObtained ? "obtained" : "unobtained"}" data-ach-id="${ach.id}"><div class="${imgWrapClass}">${imgHtml}</div><div class="ach-text"><div class="ach-name">${escapeHtml(nameText)}</div><div class="ach-condition">${escapeHtml(condText)}</div>${dateHtml}</div></div>`;
             }
             const totalAch = ACHIEVEMENTS.length; let html = "";
-            html += `<h2 class="ach-half-title">Полученные достижения (${obtained.length}/${totalAch})</h2>`;
+            html += `<h2 class="ach-half-title" style="color: #00ff66;">Полученные достижения (${obtained.length}/${totalAch})</h2>`;
             if (obtained.length === 0) html += `<div style="color:#8892b0;padding:10px 0;">Пока нет полученных достижений</div>`;
             else { html += `<div class="ach-list">`; for (const o of obtained) html += rowHtml(o.ach, true, o.obtainedAt); html += `</div>`; }
             if (unOrdered.length > 0) { html += `<hr class="ach-divider">`; html += `<h2 class="ach-half-title">Неполученные достижения (${unOrdered.length})</h2>`; html += `<div class="ach-list">`; for (const ach of unOrdered) html += rowHtml(ach, false, null); html += `</div>`; }
@@ -1388,6 +1413,7 @@
             updateDailyMultiplierPlate();
             updateDailyStreakPlate();
         }
+
         function isBlockingForDailyLogin() {
             if (isSpinning) return true;
             if (isResultScreen) return true;
@@ -1430,7 +1456,12 @@
             dailyLoginPending = false;
             saveExtendedStats();
         }
-        function closeDailyLoginWindow() { const overlay = document.getElementById("dailyLoginOverlay"); if (overlay) overlay.classList.remove("show"); checkAchievements(); }
+        function closeDailyLoginWindow() {
+            const overlay = document.getElementById("dailyLoginOverlay");
+            if (overlay) overlay.classList.remove("show");
+            checkAchievements({ skipDateBased: true });
+            setTimeout(() => { checkAchievements({ onlyDateBased: true }); }, 1000);
+        }
 
         function updateDailyMultiplierPlate() {
             const val = document.getElementById("dailyMultiplierValue");
@@ -1655,7 +1686,7 @@
                     for (let i = 0; i < SLOTS_COUNT - 1; i++) currentItems[i] = currentItems[i + 1];
                     currentItems[SLOTS_COUNT - 1] = fullSequence[queueIndex % fullSequence.length]; queueIndex++;
                     renderSlots();
-                    if (!isMuted) { let clone = clickAudio.cloneNode(); clone.volume = currentVolume; clone.play().catch(() => {}); }
+                    if (!isMuted) { const c = CLICK_POOL[clickPoolIndex]; clickPoolIndex = (clickPoolIndex + 1) % CLICK_POOL.length; c.currentTime = 0; c.volume = currentVolume; c.play().catch(() => {}); }
                     currentStep++; setTimeout(step, delay);
                 }
                 step();
@@ -1750,7 +1781,7 @@
                 const rankInfo = getItemRank(item, invRecord.duplicatesCount || 0);
                 if (invRecord.duplicatesCount && invRecord.duplicatesCount > 0) { const dupColor = rankInfo.key !== 'none' ? rankInfo.color : '#00ff66'; infoDup.innerHTML = `♻️ Количество повторов: <strong style="color: ${dupColor} !important;">${invRecord.duplicatesCount}</strong>`; infoDup.style.display = "block"; } else infoDup.style.display = "none";
                 infoRank.style.display = "block";
-                if (rankInfo.key === "none") infoRank.innerHTML = `✖️ Без ранга`; else infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-metal-glint" style="--rank-color: ${rankInfo.color};">${rankInfo.name}</span>`;
+                if (rankInfo.key === "none") infoRank.innerHTML = `➖ Без ранга`; else infoRank.innerHTML = `${rankInfo.emoji} Ранг: <span class="rank-metal-glint" style="--rank-color: ${rankInfo.color};">${rankInfo.name}</span>`;
             }
             sidePanel.style.borderColor = rarity.color;
             modal.style.setProperty("display", "flex", "important"); modal.style.setProperty("visibility", "visible", "important"); modal.style.setProperty("opacity", "1", "important"); modal.style.setProperty("z-index", "999999", "important");
